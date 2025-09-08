@@ -1,156 +1,165 @@
-# Nano Banana AI Image Editor
+# Nano Banana AI Image Editor 🍌
 
-A lightweight React-based AI image generation and editing application powered by Google Gemini AI. Features include text-to-image generation, image editing with masks, reference image support, and a responsive UI.
+<!-- Captura principal -->
+<p align="center">
+  <img src="docs/images/screenshot-main.jpg" alt="Vista principal del editor" width="900" />
+</p>
 
-## Features
+<!-- Nota de alojamiento -->
+<sub>
+<strong>¿Dónde alojar la imagen?</strong> Recomendado: guárdala dentro del repositorio en <code>docs/images/</code> y referencia con ruta relativa (como arriba). Alternativas: colocarla en <code>public/</code> o subirla a un Issue/Release de GitHub para obtener una URL pública. Evita CDNs externos por riesgo de enlaces rotos.
+</sub>
 
-- **Text-to-Image Generation**: Generate images from descriptive prompts using Google Gemini 2.5 Flash Image model
-- **Image Editing**: Modify existing images with AI-guided edits
-- **Masking Tool**: Draw masks on images to guide AI edits to specific areas
-- **Reference Images**: Use up to 2 reference images to guide generation style and composition
-- **History & Variants**: View and switch between generated variants and edit history
-- **Interactive Canvas**: Zoom, pan, and draw masks on high-resolution canvas
-- **Keyboard Shortcuts**: Quick access to common actions (Cmd+Enter to generate, E for edit mode, etc.)
-- **Offline Caching**: Store generated images and assets in IndexedDB for faster access
-- **Multi-language Support**: English and Spanish, with dynamic language switching
-- **Responsive Design**: Optimized for desktop and mobile devices
+Un editor ligero de generación y edición de imágenes con IA, construido con React + TypeScript y potenciado por Google Gemini. Incluye generación texto→imagen, edición con máscaras, imágenes de referencia, historial y una interfaz moderna y responsiva.
 
-## Tech Stack
+## ✨ Características
 
-- **Frontend**: React 18 with TypeScript
-- **UI Components**: Radix UI primitives, Tailwind CSS, Lucide icons
-- **Canvas**: Konva.js for interactive image manipulation
-- **State Management**: Zustand for global state
-- **Data Fetching**: TanStack Query for API calls
-- **AI Integration**: Google Generative AI SDK (Gemini 2.5 Flash Image)
-- **Storage**: IndexedDB for offline asset caching
-- **Build Tool**: Vite for fast development and optimized builds
-- **Internationalization**: react-i18next for multi-language support (English/Spanish)
+- 🖼️ Generación Texto→Imagen con Gemini 2.5 Flash Image
+- ✏️ Edición de imágenes con instrucciones
+- 🎭 Herramienta de máscaras para aplicar cambios en zonas específicas
+- 🧩 Hasta 2 imágenes de referencia para estilo y composición
+- 🗂️ Historial y variantes con previsualización
+- 🖱️ Canvas interactivo (zoom, pan, dibujo)
+- ⌨️ Atajos de teclado para productividad
+- 💾 Caché offline (IndexedDB) para activos
+- 🌍 Multilenguaje (Español por defecto, Inglés disponible)
+- 📱 Diseño responsivo
 
-## Project Structure
+## 🧰 Stack Tecnológico
+
+- ⚛️ React 18 + TypeScript
+- 🎛️ Radix UI, Tailwind CSS, Lucide Icons
+- 🖌️ Konva.js (react-konva) para canvas
+- 🗃️ Zustand para estado global
+- 🔁 TanStack Query para llamadas a API
+- 🤖 Google Generative AI SDK (Gemini 2.5 Flash Image)
+- 🗄️ IndexedDB (idb-keyval) para caché local
+- ⚡ Vite para desarrollo/build
+- 🌍 react-i18next para i18n
+
+## 🗂️ Estructura del Proyecto
 
 ```
 src/
-├── components/          # React components
-│   ├── ui/             # Reusable UI components (Button, Input, etc.)
-│   ├── PromptComposer.tsx  # Prompt input and tool selection
-│   ├── ImageCanvas.tsx     # Interactive canvas with Konva
-│   ├── HistoryPanel.tsx    # Generation history and variants
-│   ├── Header.tsx          # App header with language selector and info modal
-│   ├── InfoModal.tsx       # About modal with links
-│   ├── PromptHints.tsx     # Modal with prompt writing tips
-│   └── ImagePreviewModal.tsx # Image preview modal
-├── services/           # External service integrations
-│   ├── geminiService.ts    # Gemini API client
-│   ├── cacheService.ts     # IndexedDB caching layer
-│   └── imageProcessing.ts  # Image manipulation utilities
-├── store/              # Zustand state management
-│   └── useAppStore.ts      # Global application state including language
-├── hooks/              # Custom React hooks
-│   ├── useImageGeneration.ts  # Generation and editing logic
-│   └── useKeyboardShortcuts.ts # Keyboard navigation
-├── utils/              # Utility functions
-│   ├── cn.ts            # Classname utility with clsx and tailwind-merge
-│   └── imageUtils.ts    # Image processing helpers
-├── locales/            # Internationalization files
-│   ├── en.json          # English translations
-│   └── es.json          # Spanish translations
-├── i18n.ts             # i18next configuration
-├── types/              # TypeScript type definitions
-├── main.tsx            # Entry point with I18nextProvider
-└── App.tsx             # Main app component
+├── components/             # Componentes de React
+│   ├── ui/                 # UI reutilizable (Button, Input, etc.)
+│   ├── PromptComposer.tsx  # Entrada de prompt y selección de herramientas
+│   ├── ImageCanvas.tsx     # Canvas interactivo con Konva
+│   ├── HistoryPanel.tsx    # Historial y variantes
+│   ├── Header.tsx          # Encabezado con selector de idioma y modal de info
+│   ├── InfoModal.tsx       # Modal "Acerca de" con enlaces y licencia
+│   ├── PromptHints.tsx     # Consejos para escribir buenos prompts
+│   └── ImagePreviewModal.tsx # Modal de vista previa
+├── services/               # Integraciones externas
+│   ├── geminiService.ts    # Cliente de la API de Gemini
+│   ├── cacheService.ts     # Capa de caché con IndexedDB
+│   └── imageProcessing.ts  # Utilidades de procesamiento de imagen
+├── store/                  # Estado global (Zustand)
+│   └── useAppStore.ts      # Estado de app (incluye idioma actual)
+├── hooks/                  # Hooks personalizados
+│   ├── useImageGeneration.ts
+│   └── useKeyboardShortcuts.ts
+├── utils/                  # Utilidades
+│   ├── cn.ts
+│   └── imageUtils.ts
+├── locales/                # Traducciones
+│   ├── en.json             # Inglés
+│   └── es.json             # Español
+├── i18n.ts                 # Configuración de i18next
+├── main.tsx                # Punto de entrada con I18nextProvider
+└── App.tsx                 # Componente principal
 ```
 
-## Installation
+## ⚙️ Instalación
 
-1. Clone the repository
-2. Install dependencies: `npm install`
-3. Set up Google API key in `.env`:
+1. Clona el repositorio
+2. Instala dependencias: `npm install`
+3. Configura tu API key de Google en `.env`:
    ```
-   VITE_GEMINI_API_KEY=your_api_key_here
+   VITE_GEMINI_API_KEY=tu_api_key_aqui
    ```
-4. Run development server: `npm run dev`
+4. Inicia el servidor de desarrollo: `npm run dev`
 
-## Usage
+## 🚀 Uso
 
-1. **Generate Image**:
-   - Select "Generate" mode
-   - Enter descriptive prompt
-   - Optionally upload up to 2 reference images
-   - Click "Generate" or use Cmd+Enter
+1) Generar imagen
+   - Selecciona el modo "Generar"
+   - Escribe un prompt descriptivo
+   - Opcionalmente sube hasta 2 imágenes de referencia
+   - Haz clic en "Generar" o usa Cmd/Ctrl + Enter
 
-2. **Edit Image**:
-   - Upload an image
-   - Select "Edit" mode
-   - Enter edit instructions
-   - Draw mask on specific areas if needed
-   - Click "Apply Edit"
+2) Editar imagen
+   - Sube una imagen
+   - Selecciona el modo "Editar"
+   - Escribe instrucciones de edición
+   - Dibuja máscara(s) si necesitas delimitar zonas
+   - Haz clic en "Aplicar Edición"
 
-3. **Switch Languages**:
-   - Use the language selector in the header (English/Spanish)
-   - Changes are persisted in localStorage
+3) Idioma
+   - Español es el idioma por defecto
+   - Cambia el idioma desde el botón de idioma en el encabezado (icono 🌐)
 
-4. **Keyboard Shortcuts**:
-   - Cmd/Ctrl + Enter: Generate/Apply Edit
-   - Shift + R: Re-roll generation
-   - E: Toggle Edit mode
-   - H: Toggle History panel
-   - P: Toggle Prompt panel
+## ⌨️ Atajos de Teclado
 
-## Internationalization
+- Cmd/Ctrl + Enter: Generar / Aplicar Edición
+- Shift + R: Re-lanzar generación
+- E: Alternar modo Edición
+- H: Mostrar/Ocultar Historial
+- P: Mostrar/Ocultar Panel de Prompt
 
-The app supports English and Spanish. Translations are managed with react-i18next. The language is stored in Zustand state and persisted in localStorage. The selector is in the Header component.
+## 🌍 Internacionalización
 
-### Adding New Languages
+- Implementado con react-i18next.
+- Idioma por defecto: Español (es).
+- Selector de idioma disponible en el encabezado.
 
-1. Add new JSON file in `src/locales/` (e.g., `fr.json`)
-2. Update `src/i18n.ts` to include the new language in resources
-3. Add option to language selector in Header.tsx
+## 🔎 Pruebas rápidas de i18n
 
-### Translation Keys
+1. `npm run dev`
+2. Abre la app en el navegador
+3. Verifica que la interfaz esté en Español por defecto
+4. Cambia a Inglés desde el selector y valida los textos
 
-All translatable strings use keys like `header.title`, `prompt.placeholderGenerate`, etc. Maintain consistent structure across languages.
+## 🛠️ Solución de Problemas
 
-## Testing
+- API Key: Asegúrate de definir VITE_GEMINI_API_KEY en `.env`
+- TypeScript: Ejecuta `npm run lint` y/o `npm run type-check`
+- Build: Limpia caché arrancando `npm run dev -- --force`
+- i18n: Revisa la consola del navegador por errores de i18next
 
-To test the internationalization:
+## 🤝 Contribuir
 
-1. Run `npm run dev`
-2. Open the app in browser
-3. Verify all UI elements display in English by default
-4. Switch to Spanish and verify all texts update correctly
-5. Check that the language persists after page reload
-6. Test on different screen sizes (responsive design)
+1. Haz un fork del repositorio
+2. Crea una rama de feature
+3. Realiza cambios y agrega pruebas si aplica
+4. Abre un Pull Request
 
-## Troubleshooting
+## 📄 Licencia (AGPL-3.0)
 
-- **API Key Issues**: Ensure VITE_GEMINI_API_KEY is set in .env
-- **TypeScript Errors**: Run `npm run type-check` to validate types
-- **Build Issues**: Clear cache with `npm run dev -- --force`
-- **Language Not Switching**: Check browser console for i18n errors
+Este proyecto está licenciado bajo GNU Affero General Public License v3.0 (AGPL-3.0).
 
-## Contributing
+Qué implica:
+- ✅ Uso libre para proyectos personales y comerciales
+- ✅ Modificar y distribuir con la atribución correspondiente
+- ⚠️ Compartir modificaciones: cualquier cambio debe publicarse bajo la misma licencia
+- ⚠️ Uso en red: si ofreces el software como servicio (SaaS), debes proporcionar el código fuente completo de tu versión desplegada
 
-1. Fork the repository
-2. Create feature branch
-3. Make changes and add tests
-4. Submit pull request
+Consulta el texto completo en el archivo LICENSE.
 
-## License
+Además:
+- Se incluye un archivo NOTICE.md con atribución y registro de cambios.
+- La interfaz muestra un enlace visible a “Código fuente” en el footer.
 
-This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+## 🙏 Créditos y Atribución
 
-What this means:
-- Free to use for personal and commercial projects
-- Modify and distribute with proper attribution
-- Share modifications: any changes must be released under the same license (AGPL-3.0)
-- Network use: if you run this as a web service, you must provide the complete corresponding source code of your deployed version
+- Proyecto original: © 2025 Mark Fulton — Reinventing.AI Solutions
+- Modificaciones: © 2025 AgentIA — https://agentia.pro
 
-Copyright:
-- © 2025 Mark Fulton (original project)
-- © 2025 AgentIA (modifications) — https://agentia.lat
+## 🔗 Enlaces útiles
 
-Source code and notices:
-- The complete license text is in LICENSE
-- Additional attribution and change log are in NOTICE.md
-- If deployed as a network service, include a visible link in the UI (e.g., “Source code”) pointing to your public repository or to https://agentia.lat where the source is made available
+- Sitio de AgentIA: https://agentia.pro
+- Documentación de i18next: https://www.i18next.com/
+- Radix UI: https://www.radix-ui.com/
+- Konva: https://konvajs.org/
+- Vite: https://vitejs.dev/
+

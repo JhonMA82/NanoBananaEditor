@@ -5,7 +5,7 @@ import es from './locales/es.json'
 
 // Configuración inicial de i18next
 i18n.use(initReactI18next).init({
-  lng: 'en', // Idioma por defecto: inglés
+  lng: 'es', // Idioma por defecto: español
   fallbackLng: 'en',
   interpolation: {
     escapeValue: false, // React ya escapa

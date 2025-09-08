@@ -104,7 +104,7 @@ export const useAppStore = create<AppState>()(
 
       showPromptPanel: true,
 
-      currentLanguage: 'en',
+      currentLanguage: 'es',
 
       selectedTool: 'generate',
 
