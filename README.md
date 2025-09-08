@@ -5,11 +5,6 @@
   <img src="docs/images/screenshot-main.jpg" alt="Vista principal del editor" width="900" />
 </p>
 
-<!-- Nota de alojamiento -->
-<sub>
-<strong>¿Dónde alojar la imagen?</strong> Recomendado: guárdala dentro del repositorio en <code>docs/images/</code> y referencia con ruta relativa (como arriba). Alternativas: colocarla en <code>public/</code> o subirla a un Issue/Release de GitHub para obtener una URL pública. Evita CDNs externos por riesgo de enlaces rotos.
-</sub>
-
 Un editor ligero de generación y edición de imágenes con IA, construido con React + TypeScript y potenciado por Google Gemini. Incluye generación texto→imagen, edición con máscaras, imágenes de referencia, historial y una interfaz moderna y responsiva.
 
 ## ✨ Características
