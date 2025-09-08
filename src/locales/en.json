@@ -1,0 +1,111 @@
+{
+  "header": {
+    "title": "Nano Banana AI Image Editor",
+    "mobileTitle": "NB Editor",
+    "version": "1.0"
+  },
+  "prompt": {
+    "label": "Prompt:",
+    "placeholderGenerate": "A serene mountain landscape at sunset with a lake reflecting the golden sky...",
+    "placeholderEdit": "Make the sky more dramatic, add storm clouds...",
+    "qualityLow": "Add detail for better results",
+    "qualityMedium": "Good detail level",
+    "qualityHigh": "Excellent prompt detail"
+  },
+  "history": {
+    "title": "History & Variants",
+    "model": "Model:",
+    "seed": "Seed:",
+    "hidePanel": "Hide History Panel",
+    "showPanel": "Show History Panel",
+    "currentVariants": "Current Variants",
+    "noGenerations": "No generations yet",
+    "editLabel": "Edit",
+    "currentImage": "Current Image",
+    "dimensions": "Dimensions",
+    "mode": "Mode",
+    "generationDetails": "Generation Details",
+    "selectDetails": "Select an item to see details",
+    "referenceImages": "Reference Images",
+    "referenceImage": "Reference Image {{index}}",
+    "referenceDescription": "Reference image used for this generation",
+    "ref": "Ref",
+    "editInstruction": "Edit instruction",
+    "type": "Type",
+    "imageEdit": "Image edit",
+    "created": "Created",
+    "mask": "Mask",
+    "applied": "Applied",
+    "originalImage": "Original Image",
+    "originalImageTitle": "Original Image",
+    "originalDescription": "Original image from the generation",
+    "maskedReference": "Masked Reference",
+    "maskedReferenceTitle": "Masked Reference",
+    "maskedDescription": "Reference image with mask overlay",
+    "download": "Download"
+  },
+  "composer": {
+    "hidePanel": "Hide Prompt Panel",
+    "showPanel": "Show Prompt Panel",
+    "mode": "Mode",
+    "generate": "Generate",
+    "edit": "Edit",
+    "select": "Select",
+    "referenceImages": "Reference Images",
+    "styleReferences": "Style References",
+    "uploadImage": "Upload Image",
+    "editWithMasks": "Edit with masks",
+    "optionalUpTo2": "Optional: up to 2 images",
+    "optionalStyleRefs": "Optional: up to 2 style references",
+    "uploadToEdit": "Upload an image to edit",
+    "upload": "Upload",
+    "describeCreate": "Describe what to create",
+    "describeChanges": "Describe the changes to apply",
+    "generating": "Generating...",
+    "applyEdit": "Apply Edit",
+    "hide": "Hide",
+    "show": "Show",
+    "advancedControls": "Advanced controls",
+    "clearSession": "Clear session",
+    "clearConfirm": "This will clear your prompt, images and settings.",
+    "yesClear": "Yes, clear",
+    "cancel": "Cancel",
+    "creativity": "Creativity",
+    "seedOptional": "Seed (optional)",
+    "random": "Random",
+    "shortcuts": {
+      "title": "Shortcuts",
+      "generate": "Generate",
+      "reroll": "Re-roll",
+      "editMode": "Edit mode",
+      "history": "History",
+      "togglePanel": "Toggle Panel"
+    }
+  },
+  "hints": {
+    "title": "Prompt Quality Tips",
+    "bestPractice": "Best practice: Write full sentences that describe the complete scene, not just keywords. Think \"paint me a picture with words.\""
+  },
+  "canvas": {
+    "welcome": "Welcome to Nano Banana Framework",
+    "generateStart": "Start by describing what you want to create in the prompt box",
+    "editStart": "Upload an image to begin editing",
+    "reset": "Reset",
+    "masks": "Masks",
+    "download": "Download",
+    "creatingImage": "Creating image...",
+    "brushStroke": "brush stroke(s)"
+  },
+  "modal": {
+    "title": "Image Preview",
+    "close": "Close"
+  },
+  "footer": {
+    "copyright": "© 2025 Mark Fulton -",
+    "link": "Reinventing.AI Solutions",
+    "poweredBy": "Powered by Gemini 2.5 Flash Image"
+  },
+  "info": {
+    "title": "Info"
+  }
+}

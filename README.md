@@ -1,124 +1,34 @@
-# 🍌 Nano Banana AI Image Editor 
-Release Version: (v1.0)
+# Nano Banana AI Image Editor
 
-### **⏬ Get Your 1-Click Install Copy!** 
-Join the [Vibe Coding is Life Skool Community](https://www.skool.com/vibe-coding-is-life/about?ref=456537abaf37491cbcc6976f3c26af41) and get a **1-click ⚡Bolt.new installation clone**  of this app, plus access to live build sessions, exclusive project downloads, AI prompts, masterclasses, and the best vibe coding community on the web!
+A lightweight React-based AI image generation and editing application powered by Google Gemini AI. Features include text-to-image generation, image editing with masks, reference image support, and a responsive UI.
 
----
+## Features
 
-**Professional AI Image Generation & Conversational Editing Platform**
+- **Text-to-Image Generation**: Generate images from descriptive prompts using Google Gemini 2.5 Flash Image model
+- **Image Editing**: Modify existing images with AI-guided edits
+- **Masking Tool**: Draw masks on images to guide AI edits to specific areas
+- **Reference Images**: Use up to 2 reference images to guide generation style and composition
+- **History & Variants**: View and switch between generated variants and edit history
+- **Interactive Canvas**: Zoom, pan, and draw masks on high-resolution canvas
+- **Keyboard Shortcuts**: Quick access to common actions (Cmd+Enter to generate, E for edit mode, etc.)
+- **Offline Caching**: Store generated images and assets in IndexedDB for faster access
+- **Multi-language Support**: English and Spanish, with dynamic language switching
+- **Responsive Design**: Optimized for desktop and mobile devices
 
-A production-ready React + TypeScript application for delightful image generation and conversational, region-aware revisions using Google's Gemini 2.5 Flash Image model. Built with modern web technologies and designed for both creators and developers.
+## Tech Stack
 
-[![Nano Banana Image Editor](https://getsmartgpt.com/nano-banana-editor.jpg)](https://nanobananaeditor.dev)
-
-🍌 [Try the LIVE Demo](https://nanobananaeditor.dev)
-
-## ✨ Key Features
-
-### 🎨 **AI-Powered Creation**
-- **Text-to-Image Generation** - Create stunning images from descriptive prompts
-- **Live Quality Tips** - Real-time feedback to improve your prompts
-- **Reference Image Support** - Use up to 2 reference images to guide generation
-- **Advanced Controls** - Fine-tune creativity levels and use custom seeds
-
-### ✏️ **Intelligent Editing**
-- **Conversational Editing** - Modify images using natural language instructions
-- **Region-Aware Selection** - Paint masks to target specific areas for editing
-- **Style Reference Images** - Upload reference images to guide editing style
-- **Non-Destructive Workflow** - All edits preserve the original image
-
-### 🖼️ **Professional Canvas**
-- **Interactive Canvas** - Zoom, pan, and navigate large images smoothly
-- **Brush Tools** - Variable brush sizes for precise mask painting
-- **Mobile Optimized** - Responsive design that works beautifully on all devices
-- **Keyboard Shortcuts** - Efficient workflow with hotkeys
-
-### 📚 **Project Management**
-- **Generation History** - Track all your creations and edits
-- **Variant Comparison** - Generate and compare multiple versions side-by-side
-- **Full Undo/Redo** - Complete generation tree with branching history
-- **Asset Management** - Organized storage of all generated content
-
-### 🔒 **Enterprise Features**
-- **SynthID Watermarking** - Built-in AI provenance with invisible watermarks
-- **Offline Caching** - IndexedDB storage for offline asset access
-- **Type Safety** - Full TypeScript implementation with strict typing
-- **Performance Optimized** - React Query for efficient state management
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js 18+ 
-- A [Google AI Studio](https://aistudio.google.com/) API key
-
-### Installation
-
-1. **Clone and install dependencies**:
-   ```bash
-   git clone <repository-url>
-   cd nano-banana-image-editor
-   npm install
-   ```
-
-2. **Configure environment**:
-   ```bash
-   cp .env.example .env
-   # Add your Gemini API key to VITE_GEMINI_API_KEY
-   ```
-
-3. **Start development server**:
-   ```bash
-   npm run dev
-   ```
-
-4. **Open in browser**: Navigate to `http://localhost:5173`
-
-## 🎯 Usage Guide
-
-### Creating Images
-1. Select **Generate** mode
-2. Write a detailed prompt describing your desired image
-3. Optionally upload reference images (max 2)
-4. Adjust creativity settings if needed
-5. Click **Generate** or press `Cmd/Ctrl + Enter`
-
-### Editing Images
-1. Switch to **Edit** mode
-2. Upload an image or use a previously generated one
-3. Optionally paint a mask to target specific areas
-4. Describe your desired changes in natural language
-5. Click **Apply Edit** to see the results
-
-### Advanced Workflows
-- Use **Select** mode to paint precise masks for targeted edits
-- Compare variants in the History panel
-- Download high-quality PNG outputs
-- Use keyboard shortcuts for efficient navigation
-
-## ⌨️ Keyboard Shortcuts
-
-| Shortcut | Action |
-|----------|--------|
-| `Cmd/Ctrl + Enter` | Generate/Apply Edit |
-| `Shift + R` | Re-roll variants |
-| `E` | Switch to Edit mode |
-| `G` | Switch to Generate mode |
-| `M` | Switch to Select mode |
-| `H` | Toggle history panel |
-| `P` | Toggle prompt panel |
-
-## 🏗️ Architecture
-
-### Tech Stack
-- **Frontend**: React 18, TypeScript, Tailwind CSS
-- **State Management**: Zustand for app state, React Query for server state  
-- **Canvas**: Konva.js for interactive image display and mask overlays
+- **Frontend**: React 18 with TypeScript
+- **UI Components**: Radix UI primitives, Tailwind CSS, Lucide icons
+- **Canvas**: Konva.js for interactive image manipulation
+- **State Management**: Zustand for global state
+- **Data Fetching**: TanStack Query for API calls
 - **AI Integration**: Google Generative AI SDK (Gemini 2.5 Flash Image)
 - **Storage**: IndexedDB for offline asset caching
 - **Build Tool**: Vite for fast development and optimized builds
+- **Internationalization**: react-i18next for multi-language support (English/Spanish)
 
-### Project Structure
+## Project Structure
+
 ```
 src/
 ├── components/          # React components
@@ -126,101 +36,106 @@ src/
 │   ├── PromptComposer.tsx  # Prompt input and tool selection
 │   ├── ImageCanvas.tsx     # Interactive canvas with Konva
 │   ├── HistoryPanel.tsx    # Generation history and variants
-│   ├── Header.tsx          # App header and navigation
-│   └── InfoModal.tsx       # About modal with links
+│   ├── Header.tsx          # App header with language selector and info modal
+│   ├── InfoModal.tsx       # About modal with links
+│   ├── PromptHints.tsx     # Modal with prompt writing tips
+│   └── ImagePreviewModal.tsx # Image preview modal
 ├── services/           # External service integrations
 │   ├── geminiService.ts    # Gemini API client
 │   ├── cacheService.ts     # IndexedDB caching layer
 │   └── imageProcessing.ts  # Image manipulation utilities
 ├── store/              # Zustand state management
-│   └── useAppStore.ts      # Global application state
+│   └── useAppStore.ts      # Global application state including language
 ├── hooks/              # Custom React hooks
 │   ├── useImageGeneration.ts  # Generation and editing logic
 │   └── useKeyboardShortcuts.ts # Keyboard navigation
 ├── utils/              # Utility functions
-│   ├── cn.ts              # Class name utility
-│   └── imageUtils.ts      # Image processing helpers
-└── types/              # TypeScript type definitions
-    └── index.ts           # Core type definitions
+│   ├── cn.ts            # Classname utility with clsx and tailwind-merge
+│   └── imageUtils.ts    # Image processing helpers
+├── locales/            # Internationalization files
+│   ├── en.json          # English translations
+│   └── es.json          # Spanish translations
+├── i18n.ts             # i18next configuration
+├── types/              # TypeScript type definitions
+├── main.tsx            # Entry point with I18nextProvider
+└── App.tsx             # Main app component
 ```
 
-## 🔧 Configuration
+## Installation
 
-### Environment Variables
-```bash
-VITE_GEMINI_API_KEY=your_gemini_api_key_here
-```
+1. Clone the repository
+2. Install dependencies: `npm install`
+3. Set up Google API key in `.env`:
+   ```
+   VITE_GEMINI_API_KEY=your_api_key_here
+   ```
+4. Run development server: `npm run dev`
 
-### Model Configuration
-- **Model**: `gemini-2.5-flash-image-preview`
-- **Output Format**: 1024×1024 PNG with SynthID watermarks
-- **Input Formats**: PNG, JPEG, WebP
-- **Temperature Range**: 0-1 (0 = deterministic, 1 = creative)
+## Usage
 
-## 🚀 Deployment
+1. **Generate Image**:
+   - Select "Generate" mode
+   - Enter descriptive prompt
+   - Optionally upload up to 2 reference images
+   - Click "Generate" or use Cmd+Enter
 
-### Development
-```bash
-npm run dev      # Start development server
-npm run build    # Build for production
-npm run preview  # Preview production build
-npm run lint     # Run ESLint
-```
+2. **Edit Image**:
+   - Upload an image
+   - Select "Edit" mode
+   - Enter edit instructions
+   - Draw mask on specific areas if needed
+   - Click "Apply Edit"
 
-### Production Considerations
-- **API Security**: Implement backend proxy for API calls in production
-- **Rate Limiting**: Add proper rate limiting and usage quotas
-- **Authentication**: Consider user authentication for multi-user deployments
-- **Storage**: Set up cloud storage for generated assets
-- **Monitoring**: Add error tracking and analytics
+3. **Switch Languages**:
+   - Use the language selector in the header (English/Spanish)
+   - Changes are persisted in localStorage
 
-## 📄 License & Copyright
+4. **Keyboard Shortcuts**:
+   - Cmd/Ctrl + Enter: Generate/Apply Edit
+   - Shift + R: Re-roll generation
+   - E: Toggle Edit mode
+   - H: Toggle History panel
+   - P: Toggle Prompt panel
 
-**Copyright © 2025 [Mark Fulton](https://markfulton.com)**
+## Internationalization
 
-This project is licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0).
+The app supports English and Spanish. Translations are managed with react-i18next. The language is stored in Zustand state and persisted in localStorage. The selector is in the Header component.
 
-### What this means:
-- ✅ **Free to use** for personal and commercial projects
-- ✅ **Modify and distribute** with proper attribution
-- ⚠️ **Share modifications** - Any changes must be shared under the same license
-- ⚠️ **Network use** - If you run this as a web service, you must provide source code
+### Adding New Languages
 
-See the [LICENSE](LICENSE) file for full details.
+1. Add new JSON file in `src/locales/` (e.g., `fr.json`)
+2. Update `src/i18n.ts` to include the new language in resources
+3. Add option to language selector in Header.tsx
 
-## 🤝 Contributing
+### Translation Keys
 
-We welcome contributions! Please:
+All translatable strings use keys like `header.title`, `prompt.placeholderGenerate`, etc. Maintain consistent structure across languages.
 
-1. **Follow the established patterns** - Keep components under 200 lines
-2. **Maintain type safety** - Use TypeScript strictly with proper definitions
-3. **Test thoroughly** - Ensure keyboard navigation and accessibility
-4. **Document changes** - Update README and add inline comments
-5. **Respect the license** - All contributions will be under AGPL-3.0
+## Testing
 
-## 🔗 Links & Resources
+To test the internationalization:
 
-- **Creator**: [Mark Fulton](https://markfulton.com)
-- **AI Training Program**: [Reinventing.AI](https://www.reinventing.ai/)
-- **Community**: [Vibe Coding is Life Skool](https://www.skool.com/vibe-coding-is-life/about?ref=456537abaf37491cbcc6976f3c26af41)
-- **Google AI Studio**: [Get your API key](https://aistudio.google.com/)
-- **Gemini API Docs**: [Official Documentation](https://ai.google.dev/gemini-api/docs)
+1. Run `npm run dev`
+2. Open the app in browser
+3. Verify all UI elements display in English by default
+4. Switch to Spanish and verify all texts update correctly
+5. Check that the language persists after page reload
+6. Test on different screen sizes (responsive design)
 
-## 🐛 Known Issues & Limitations
+## Troubleshooting
 
-- **Client-side API calls** - Currently uses direct API calls (implement backend proxy for production)
-- **Browser compatibility** - Requires modern browsers with Canvas and WebGL support
-- **Rate limits** - Subject to Google AI Studio rate limits
-- **Image size** - Optimized for 1024×1024 outputs (Gemini model output dimensions may vary)
+- **API Key Issues**: Ensure VITE_GEMINI_API_KEY is set in .env
+- **TypeScript Errors**: Run `npm run type-check` to validate types
+- **Build Issues**: Clear cache with `npm run dev -- --force`
+- **Language Not Switching**: Check browser console for i18n errors
 
-## 🎯 Suggested Updates
+## Contributing
 
-- [ ] Backend API proxy implementation
-- [ ] User authentication and project sharing
-- [ ] Advanced brush tools and selection methods
-- [ ] Plugin system for custom filters
-- [ ] Integration with cloud storage providers
+1. Fork the repository
+2. Create feature branch
+3. Make changes and add tests
+4. Submit pull request
 
----
+## License
 
-**Built by [Mark Fulton](https://markfulton.com)** | **Powered by Gemini 2.5 Flash Image** | **Made with Bolt.new**
+MIT License. See LICENSE file for details.

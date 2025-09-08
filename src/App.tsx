@@ -1,12 +1,12 @@
-import React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cn } from './utils/cn';
-import { Header } from './components/Header';
-import { PromptComposer } from './components/PromptComposer';
-import { ImageCanvas } from './components/ImageCanvas';
-import { HistoryPanel } from './components/HistoryPanel';
-import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { useAppStore } from './store/useAppStore';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import React from 'react'
+import { Header } from './components/Header'
+import { HistoryPanel } from './components/HistoryPanel'
+import { ImageCanvas } from './components/ImageCanvas'
+import { PromptComposer } from './components/PromptComposer'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { useAppStore } from './store/useAppStore'
+import { cn } from './utils/cn'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,34 +15,37 @@ const queryClient = new QueryClient({
       retry: 2,
     },
   },
-});
+})
 
 function AppContent() {
-  useKeyboardShortcuts();
-  
-  const { showPromptPanel, setShowPromptPanel, showHistory, setShowHistory } = useAppStore();
-  
+  console.log('AppContent: Component starting');
+  useKeyboardShortcuts()
+  console.log('AppContent: useKeyboardShortcuts called');
+
+  const { showPromptPanel, setShowPromptPanel, setShowHistory } = useAppStore()
+  console.log('AppContent: useAppStore destructured successfully');
+
   // Set mobile defaults on mount
   React.useEffect(() => {
     const checkMobile = () => {
-      const isMobile = window.innerWidth < 768;
+      const isMobile = window.innerWidth < 768
       if (isMobile) {
-        setShowPromptPanel(false);
-        setShowHistory(false);
+        setShowPromptPanel(false)
+        setShowHistory(false)
       }
-    };
-    
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, [setShowPromptPanel, setShowHistory]);
+    }
+
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [setShowPromptPanel, setShowHistory])
 
   return (
     <div className="h-screen bg-gray-900 text-gray-100 flex flex-col font-sans">
       <Header />
-      
+
       <div className="flex-1 flex overflow-hidden">
-        <div className={cn("flex-shrink-0 transition-all duration-300", !showPromptPanel && "w-8")}>
+        <div className={cn('flex-shrink-0 transition-all duration-300', !showPromptPanel && 'w-8')}>
           <PromptComposer />
         </div>
         <div className="flex-1 min-w-0">
@@ -53,7 +56,7 @@ function AppContent() {
         </div>
       </div>
     </div>
-  );
+  )
 }
 
 function App() {
@@ -61,7 +64,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AppContent />
     </QueryClientProvider>
-  );
+  )
 }
 
-export default App;
+export default App

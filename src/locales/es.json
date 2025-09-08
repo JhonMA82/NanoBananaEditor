@@ -1,0 +1,111 @@
+{
+  "header": {
+    "title": "Editor de Imágenes AI Nano Banana",
+    "mobileTitle": "Editor NB",
+    "version": "1.0"
+  },
+  "prompt": {
+    "label": "Prompt:",
+    "placeholderGenerate": "Un paisaje de montaña sereno al atardecer con un lago reflejando el cielo dorado...",
+    "placeholderEdit": "Haz que el cielo sea más dramático, agrega nubes de tormenta...",
+    "qualityLow": "Agrega detalles para mejores resultados",
+    "qualityMedium": "Buen nivel de detalle",
+    "qualityHigh": "Excelente detalle del prompt"
+  },
+  "history": {
+    "title": "Historial y Variantes",
+    "model": "Modelo:",
+    "seed": "Semilla:",
+    "hidePanel": "Ocultar Panel de Historial",
+    "showPanel": "Mostrar Panel de Historial",
+    "currentVariants": "Variantes actuales",
+    "noGenerations": "Sin generaciones aún",
+    "editLabel": "Edición",
+    "currentImage": "Imagen actual",
+    "dimensions": "Dimensiones",
+    "mode": "Modo",
+    "generationDetails": "Detalles de generación",
+    "selectDetails": "Selecciona un elemento para ver detalles",
+    "referenceImages": "Imágenes de referencia",
+    "referenceImage": "Imagen de referencia {{index}}",
+    "referenceDescription": "Imagen de referencia usada para esta generación",
+    "ref": "Ref",
+    "editInstruction": "Instrucción de edición",
+    "type": "Tipo",
+    "imageEdit": "Edición de imagen",
+    "created": "Creado",
+    "mask": "Máscara",
+    "applied": "Aplicada",
+    "originalImage": "Imagen original",
+    "originalImageTitle": "Imagen original",
+    "originalDescription": "Imagen original de la generación",
+    "maskedReference": "Referencia enmascarada",
+    "maskedReferenceTitle": "Referencia enmascarada",
+    "maskedDescription": "Imagen de referencia con máscara",
+    "download": "Descargar"
+  },
+  "composer": {
+    "hidePanel": "Ocultar Panel de Prompt",
+    "showPanel": "Mostrar Panel de Prompt",
+    "mode": "Modo",
+    "generate": "Generar",
+    "edit": "Editar",
+    "select": "Seleccionar",
+    "referenceImages": "Imágenes de referencia",
+    "styleReferences": "Referencias de estilo",
+    "uploadImage": "Subir imagen",
+    "editWithMasks": "Editar con máscaras",
+    "optionalUpTo2": "Opcional: hasta 2 imágenes",
+    "optionalStyleRefs": "Opcional: hasta 2 referencias de estilo",
+    "uploadToEdit": "Sube una imagen para editar",
+    "upload": "Subir",
+    "describeCreate": "Describe lo que quieres crear",
+    "describeChanges": "Describe los cambios a aplicar",
+    "generating": "Generando...",
+    "applyEdit": "Aplicar Edición",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "advancedControls": "Controles avanzados",
+    "clearSession": "Limpiar sesión",
+    "clearConfirm": "Esto borrará tu prompt, imágenes y ajustes.",
+    "yesClear": "Sí, limpiar",
+    "cancel": "Cancelar",
+    "creativity": "Creatividad",
+    "seedOptional": "Semilla (opcional)",
+    "random": "Aleatorio",
+    "shortcuts": {
+      "title": "Atajos",
+      "generate": "Generar",
+      "reroll": "Re-lanzar",
+      "editMode": "Modo edición",
+      "history": "Historial",
+      "togglePanel": "Alternar Panel"
+    }
+  },
+  "hints": {
+    "title": "Consejos para la Calidad del Prompt",
+    "bestPractice": "Mejor práctica: Escribe oraciones completas que describan la escena completa, no solo palabras clave. Piensa \"píntame un cuadro con palabras.\""
+  },
+  "canvas": {
+    "welcome": "Bienvenido al Framework Nano Banana",
+    "generateStart": "Comienza describiendo lo que quieres crear en el cuadro de prompt",
+    "editStart": "Sube una imagen para comenzar la edición",
+    "reset": "Reiniciar",
+    "masks": "Máscaras",
+    "download": "Descargar",
+    "creatingImage": "Creando imagen...",
+    "brushStroke": "trazo(s)"
+  },
+  "modal": {
+    "title": "Vista Previa de Imagen",
+    "close": "Cerrar"
+  },
+  "footer": {
+    "copyright": "© 2025 Mark Fulton -",
+    "link": "Reinventing.AI Solutions",
+    "poweredBy": "Impulsado por Gemini 2.5 Flash Image"
+  },
+  "info": {
+    "title": "Info"
+  }
+}

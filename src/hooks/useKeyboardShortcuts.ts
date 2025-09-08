@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useAppStore } from '../store/useAppStore';
+import { useEffect } from 'react'
+import { useAppStore } from '../store/useAppStore'
 
 export const useKeyboardShortcuts = () => {
   const {
@@ -9,55 +9,56 @@ export const useKeyboardShortcuts = () => {
     setShowPromptPanel,
     showPromptPanel,
     currentPrompt,
-    isGenerating
-  } = useAppStore();
+    isGenerating,
+  } = useAppStore()
+
+  console.log('useKeyboardShortcuts: Store destructured successfully')
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       // Ignore if user is typing in an input
-      if (event.target instanceof HTMLInputElement || 
-          event.target instanceof HTMLTextAreaElement) {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
         // Only handle Cmd/Ctrl + Enter for generation
         if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-          event.preventDefault();
+          event.preventDefault()
           if (!isGenerating && currentPrompt.trim()) {
-            console.log('Generate via keyboard shortcut');
+            console.log('Generate via keyboard shortcut')
           }
         }
-        return;
+        return
       }
 
       switch (event.key.toLowerCase()) {
         case 'e':
-          event.preventDefault();
-          setSelectedTool('edit');
-          break;
+          event.preventDefault()
+          setSelectedTool('edit')
+          break
         case 'g':
-          event.preventDefault();
-          setSelectedTool('generate');
-          break;
+          event.preventDefault()
+          setSelectedTool('generate')
+          break
         case 'm':
-          event.preventDefault();
-          setSelectedTool('mask');
-          break;
+          event.preventDefault()
+          setSelectedTool('mask')
+          break
         case 'h':
-          event.preventDefault();
-          setShowHistory(!showHistory);
-          break;
+          event.preventDefault()
+          setShowHistory(!showHistory)
+          break
         case 'p':
-          event.preventDefault();
-          setShowPromptPanel(!showPromptPanel);
-          break;
+          event.preventDefault()
+          setShowPromptPanel(!showPromptPanel)
+          break
         case 'r':
           if (event.shiftKey) {
-            event.preventDefault();
-            console.log('Re-roll variants');
+            event.preventDefault()
+            console.log('Re-roll variants')
           }
-          break;
+          break
       }
-    };
+    }
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setSelectedTool, setShowHistory, showHistory, setShowPromptPanel, showPromptPanel, currentPrompt, isGenerating]);
-};
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [setSelectedTool, setShowHistory, showHistory, setShowPromptPanel, showPromptPanel, currentPrompt, isGenerating])
+}
