@@ -84,7 +84,36 @@
   },
   "hints": {
     "title": "Consejos para la Calidad del Prompt",
-    "bestPractice": "Mejor práctica: Escribe oraciones completas que describan la escena completa, no solo palabras clave. Piensa \"píntame un cuadro con palabras.\""
+    "bestPractice": "Mejor práctica: Escribe oraciones completas que describan la escena completa, no solo palabras clave. Piensa \"píntame un cuadro con palabras.\"",
+    "categories": {
+      "subject": "Sujeto",
+      "scene": "Entorno y ambientación",
+      "action": "Acción",
+      "style": "Estilo",
+      "camera": "Cámara"
+    },
+    "items": {
+      "subject": {
+        "text": "Sé específico sobre el sujeto principal",
+        "example": "\"Una bicicleta roja vintage\" vs \"bicicleta\""
+      },
+      "scene": {
+        "text": "Describe el entorno y la ambientación",
+        "example": "\"en un callejón empedrado durante la hora dorada\""
+      },
+      "action": {
+        "text": "Incluye movimiento o actividad",
+        "example": "\"ciclista pedaleando entre charcos\""
+      },
+      "style": {
+        "text": "Especifica el estilo artístico o el estado de ánimo",
+        "example": "\"fotografía cinematográfica, iluminación atmosférica\""
+      },
+      "camera": {
+        "text": "Añade detalles de la perspectiva de cámara",
+        "example": "\"tomada con lente de 85mm, poca profundidad de campo\""
+      }
+    }
   },
   "canvas": {
     "welcome": "Bienvenido al Framework Nano Banana",
@@ -103,6 +132,9 @@
   "footer": {
     "copyright": "© 2025 Mark Fulton -",
     "link": "Reinventing.AI Solutions",
+    "agentiaCopyright": "© 2025 AgentIA -",
+    "agentiaLink": "AgentIA",
+    "source": "Código fuente",
     "poweredBy": "Impulsado por Gemini 2.5 Flash Image"
   },
   "info": {

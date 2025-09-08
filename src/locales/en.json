@@ -84,7 +84,36 @@
   },
   "hints": {
     "title": "Prompt Quality Tips",
-    "bestPractice": "Best practice: Write full sentences that describe the complete scene, not just keywords. Think \"paint me a picture with words.\""
+    "bestPractice": "Best practice: Write full sentences that describe the complete scene, not just keywords. Think \"paint me a picture with words.\"",
+    "categories": {
+      "subject": "Subject",
+      "scene": "Scene",
+      "action": "Action",
+      "style": "Style",
+      "camera": "Camera"
+    },
+    "items": {
+      "subject": {
+        "text": "Be specific about the main subject",
+        "example": "\"A vintage red bicycle\" vs \"bicycle\""
+      },
+      "scene": {
+        "text": "Describe the environment and setting",
+        "example": "\"in a cobblestone alley during golden hour\""
+      },
+      "action": {
+        "text": "Include movement or activity",
+        "example": "\"cyclist pedaling through puddles\""
+      },
+      "style": {
+        "text": "Specify artistic style or mood",
+        "example": "\"cinematic photography, moody lighting\""
+      },
+      "camera": {
+        "text": "Add camera perspective details",
+        "example": "\"shot with 85mm lens, shallow depth of field\""
+      }
+    }
   },
   "canvas": {
     "welcome": "Welcome to Nano Banana Framework",
@@ -103,6 +132,9 @@
   "footer": {
     "copyright": "© 2025 Mark Fulton -",
     "link": "Reinventing.AI Solutions",
+    "agentiaCopyright": "© 2025 AgentIA -",
+    "agentiaLink": "AgentIA",
+    "source": "Source code",
     "poweredBy": "Powered by Gemini 2.5 Flash Image"
   },
   "info": {

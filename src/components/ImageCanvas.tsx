@@ -1,4 +1,5 @@
-import * as Konva from 'konva'
+import type { KonvaEventObject } from 'konva/lib/Node'
+import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { Download, Eraser, Eye, EyeOff, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +27,7 @@ export const ImageCanvas: React.FC = () => {
     setBrushSize,
   } = useAppStore()
 
-  const stageRef = useRef<Konva.Stage>(null)
+  const stageRef = useRef<KonvaStage>(null)
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [stageSize, setStageSize] = useState({ width: 800, height: 600 })
   const [isDrawing, setIsDrawing] = useState(false)
@@ -80,14 +81,16 @@ export const ImageCanvas: React.FC = () => {
     return () => window.removeEventListener('resize', updateSize)
   }, [])
 
-  const handleMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  const handleMouseDown = (e: KonvaEventObject<MouseEvent>) => {
     if (selectedTool !== 'mask' || !image) return
 
     setIsDrawing(true)
     const stage = e.target.getStage()
+    if (!stage) return
 
     // Use Konva's getRelativePointerPosition for accurate coordinates
     const relativePos = stage.getRelativePointerPosition()
+    if (!relativePos) return
 
     // Calculate image bounds on the stage
     const imageX = (stageSize.width / canvasZoom - image.width) / 2
@@ -103,13 +106,15 @@ export const ImageCanvas: React.FC = () => {
     }
   }
 
-  const handleMouseMove = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  const handleMouseMove = (e: KonvaEventObject<MouseEvent>) => {
     if (!isDrawing || selectedTool !== 'mask' || !image) return
 
     const stage = e.target.getStage()
+    if (!stage) return
 
     // Use Konva's getRelativePointerPosition for accurate coordinates
     const relativePos = stage.getRelativePointerPosition()
+    if (!relativePos) return
 
     // Calculate image bounds on the stage
     const imageX = (stageSize.width / canvasZoom - image.width) / 2
@@ -339,14 +344,24 @@ export const ImageCanvas: React.FC = () => {
 
           <div className="flex items-center space-x-2">
             <span className="text-xs text-gray-500">
-              {t('footer.copyright')}
+              <span className="mx-1">•</span>
+              {t('footer.agentiaCopyright')}
               <a
-                href="https://www.reinventing.ai/"
+                href="https://agentia.lat"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-yellow-400 hover:text-yellow-300 transition-colors ml-1"
               >
-                {t('footer.link')}
+                {t('footer.agentiaLink')}
+              </a>
+              <span className="mx-1">•</span>
+              <a
+                href="https://github.com/JhonMA82/NanoBananaEditor"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-yellow-400 hover:text-yellow-300 transition-colors ml-1"
+              >
+                {t('footer.source')}
               </a>
             </span>
             <span className="text-gray-600 hidden md:inline">•</span>

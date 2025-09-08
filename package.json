@@ -3,6 +3,13 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "license": "AGPL-3.0-only",
+  "author": "AgentIA <https://agentia.lat>",
+  "homepage": "https://agentia.lat",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JhonMA82/NanoBananaEditor"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

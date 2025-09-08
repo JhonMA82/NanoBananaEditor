@@ -138,4 +138,19 @@ To test the internationalization:
 
 ## License
 
-MIT License. See LICENSE file for details.
+This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+
+What this means:
+- Free to use for personal and commercial projects
+- Modify and distribute with proper attribution
+- Share modifications: any changes must be released under the same license (AGPL-3.0)
+- Network use: if you run this as a web service, you must provide the complete corresponding source code of your deployed version
+
+Copyright:
+- © 2025 Mark Fulton (original project)
+- © 2025 AgentIA (modifications) — https://agentia.lat
+
+Source code and notices:
+- The complete license text is in LICENSE
+- Additional attribution and change log are in NOTICE.md
+- If deployed as a network service, include a visible link in the UI (e.g., “Source code”) pointing to your public repository or to https://agentia.lat where the source is made available
