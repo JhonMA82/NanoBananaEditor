@@ -152,12 +152,13 @@ Además:
 
 ## 🙏 Créditos y Atribución
 
+- Modificaciones: © 2025 AgentIA — https://agentia.lat
 - Proyecto original: © 2025 Mark Fulton — Reinventing.AI Solutions
-- Modificaciones: © 2025 AgentIA — https://agentia.pro
+
 
 ## 🔗 Enlaces útiles
 
-- Sitio de AgentIA: https://agentia.pro
+- Sitio de AgentIA: https://agentia.lat
 - Documentación de i18next: https://www.i18next.com/
 - Radix UI: https://www.radix-ui.com/
 - Konva: https://konvajs.org/
