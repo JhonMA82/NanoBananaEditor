@@ -22,6 +22,7 @@ interface AppState {
 
   // Generation state
   isGenerating: boolean
+  requestState: 'idle' | 'preparing' | 'generating' | 'postprocessing' | 'cancelled' | 'failed'
   currentPrompt: string
   temperature: number
   seed: number | null
@@ -60,6 +61,7 @@ interface AppState {
   setShowMasks: (show: boolean) => void
 
   setIsGenerating: (generating: boolean) => void
+  setRequestState: (state: AppState['requestState']) => void
   setCurrentPrompt: (prompt: string) => void
   setTemperature: (temp: number) => void
   setSeed: (seed: number | null) => void
@@ -94,8 +96,9 @@ export const useAppStore = create<AppState>()(
       showMasks: true,
 
       isGenerating: false,
+      requestState: 'idle',
       currentPrompt: '',
-      temperature: 0.7,
+      temperature: Number(import.meta.env.VITE_GEMINI_TEMPERATURE_DEFAULT) || 0.7,
       seed: null,
 
       selectedGenerationId: null,
@@ -143,6 +146,7 @@ export const useAppStore = create<AppState>()(
       setShowMasks: show => set({ showMasks: show }),
 
       setIsGenerating: generating => set({ isGenerating: generating }),
+      setRequestState: state => set({ requestState: state }),
       setCurrentPrompt: prompt => set({ currentPrompt: prompt }),
       setTemperature: temp => set({ temperature: temp }),
       setSeed: seed => set({ seed: seed }),

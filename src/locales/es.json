@@ -82,6 +82,7 @@
       "togglePanel": "Alternar Panel"
     }
   },
+  "common": { "cancel": "Cancelar" },
   "hints": {
     "title": "Consejos para la Calidad del Prompt",
     "bestPractice": "Mejor práctica: Escribe oraciones completas que describan la escena completa, no solo palabras clave. Piensa \"píntame un cuadro con palabras.\"",

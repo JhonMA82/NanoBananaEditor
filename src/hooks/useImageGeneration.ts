@@ -5,7 +5,8 @@ import { Asset, Edit, Generation } from '../types'
 import { generateId } from '../utils/imageUtils'
 
 export const useImageGeneration = () => {
-  const { addGeneration, setIsGenerating, setCanvasImage, setCurrentProject, currentProject } = useAppStore()
+  const { addGeneration, setIsGenerating, setRequestState, setCanvasImage, setCurrentProject, currentProject } =
+    useAppStore()
 
   const generateMutation = useMutation({
     mutationFn: async (request: GenerationRequest) => {
@@ -13,6 +14,7 @@ export const useImageGeneration = () => {
       return images
     },
     onMutate: () => {
+      setRequestState('generating')
       setIsGenerating(true)
     },
     onSuccess: (images, request) => {
@@ -55,7 +57,7 @@ export const useImageGeneration = () => {
               }))
             : [],
           outputAssets,
-          modelVersion: 'gemini-2.5-flash-image-preview',
+          modelVersion: (import.meta.env.VITE_GEMINI_MODEL as string) || 'gemini-2.5-flash-image-preview',
           timestamp: Date.now(),
         }
 
@@ -75,10 +77,12 @@ export const useImageGeneration = () => {
           setCurrentProject(newProject)
         }
       }
+      setRequestState('idle')
       setIsGenerating(false)
     },
     onError: error => {
       console.error('Generation failed:', error)
+      setRequestState('failed')
       setIsGenerating(false)
     },
   })
@@ -94,6 +98,7 @@ export const useImageEditing = () => {
   const {
     addEdit,
     setIsGenerating,
+    setRequestState,
     setCanvasImage,
     canvasImage,
     editReferenceImages,
@@ -215,6 +220,7 @@ export const useImageEditing = () => {
       return { images, maskedReferenceImage }
     },
     onMutate: () => {
+      setRequestState('generating')
       setIsGenerating(true)
     },
     onSuccess: ({ images, maskedReferenceImage }, instruction) => {
@@ -261,10 +267,12 @@ export const useImageEditing = () => {
         selectEdit(edit.id)
         selectGeneration(null)
       }
+      setRequestState('idle')
       setIsGenerating(false)
     },
     onError: error => {
       console.error('Edit failed:', error)
+      setRequestState('failed')
       setIsGenerating(false)
     },
   })

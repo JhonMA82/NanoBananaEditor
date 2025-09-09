@@ -2,9 +2,10 @@ import { ChevronDown, ChevronRight, Edit3, HelpCircle, MousePointer, RotateCcw, 
 import React, { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useImageEditing, useImageGeneration } from '../hooks/useImageGeneration'
+import { geminiService } from '../services/geminiService'
 import { useAppStore } from '../store/useAppStore'
 import { cn } from '../utils/cn'
-import { blobToBase64 } from '../utils/imageUtils'
+import { blobToBase64, optimizeDataUrlForReference } from '../utils/imageUtils'
 import { PromptHints } from './PromptHints'
 import { Button } from './ui/Button'
 import { Textarea } from './ui/Textarea'
@@ -21,6 +22,8 @@ export const PromptComposer: React.FC = () => {
     seed,
     setSeed,
     isGenerating,
+    setIsGenerating,
+    setRequestState,
     uploadedImages,
     addUploadedImage,
     removeUploadedImage,
@@ -44,7 +47,7 @@ export const PromptComposer: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleGenerate = () => {
-    if (!currentPrompt.trim()) return
+    if (isGenerating || !currentPrompt.trim()) return
 
     if (selectedTool === 'generate') {
       const referenceImages = uploadedImages.filter(img => img.includes('base64,')).map(img => img.split('base64,')[1])
@@ -65,27 +68,31 @@ export const PromptComposer: React.FC = () => {
     if (file && file.type.startsWith('image/')) {
       try {
         const base64 = await blobToBase64(file)
-        const dataUrl = `data:${file.type};base64,${base64}`
+        const originalDataUrl = `data:${file.type};base64,${base64}`
+        const maxDim = Number(import.meta.env.VITE_MAX_REF_IMAGE_DIM) || 1024
+        const maxBytes = Number(import.meta.env.VITE_MAX_REF_IMAGE_BYTES) || 1500000
+        // Downscale+compress only for reference images to reduce payload; keep originals for canvas/base edits
+        const optimizedRefDataUrl = await optimizeDataUrlForReference(originalDataUrl, maxDim, maxBytes)
 
         if (selectedTool === 'generate') {
           // Add to reference images (max 2)
           if (uploadedImages.length < 2) {
-            addUploadedImage(dataUrl)
+            addUploadedImage(optimizedRefDataUrl)
           }
         } else if (selectedTool === 'edit') {
           // For edit mode, add to separate edit reference images (max 2)
           if (editReferenceImages.length < 2) {
-            addEditReferenceImage(dataUrl)
+            addEditReferenceImage(optimizedRefDataUrl)
           }
-          // Set as canvas image if none exists
+          // Set as canvas image if none exists (use original to preserve quality)
           if (!canvasImage) {
-            setCanvasImage(dataUrl)
+            setCanvasImage(originalDataUrl)
           }
         } else if (selectedTool === 'mask') {
-          // For mask mode, set as canvas image immediately
+          // For mask mode, set as canvas image immediately (use original)
           clearUploadedImages()
-          addUploadedImage(dataUrl)
-          setCanvasImage(dataUrl)
+          addUploadedImage(originalDataUrl)
+          setCanvasImage(originalDataUrl)
         }
       } catch (error) {
         console.error('Failed to upload image:', error)
@@ -283,6 +290,19 @@ export const PromptComposer: React.FC = () => {
             </>
           )}
         </Button>
+        {isGenerating && (
+          <Button
+            variant="outline"
+            onClick={() => {
+              geminiService.cancelAll()
+              setRequestState('cancelled')
+              setIsGenerating(false)
+            }}
+            className="w-full h-10 mt-2"
+          >
+            {t('common.cancel') || 'Cancelar'}
+          </Button>
+        )}
 
         {/* Advanced Controls */}
         <div>

@@ -1,8 +1,27 @@
 import { GoogleGenAI } from '@google/genai'
+import { CacheService } from './cacheService'
 
-// Note: In production, this should be handled via a backend proxy
-const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'demo-key'
-const genAI = new GoogleGenAI({ apiKey: API_KEY })
+const API_KEY = import.meta.env.VITE_GEMINI_API_KEY as string | undefined
+const IS_DEBUG = import.meta.env.DEV || import.meta.env.VITE_DEBUG === '1'
+const MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.5-flash-image-preview'
+const TIMEOUT_MS = Number(import.meta.env.VITE_GEMINI_TIMEOUT_MS) || 30000
+const MAX_RETRIES = Number(import.meta.env.VITE_GEMINI_MAX_RETRIES) || 2
+const SAFETY_SETTINGS = (() => {
+  try {
+    const raw = import.meta.env.VITE_GEMINI_SAFETY_JSON as string | undefined
+    return raw ? JSON.parse(raw) : undefined
+  } catch {
+    return undefined
+  }
+})()
+
+const genAI = API_KEY ? new GoogleGenAI({ apiKey: API_KEY }) : null
+const debug = (...args: any[]) => {
+  if (IS_DEBUG) {
+    // eslint-disable-next-line no-console
+    console.debug(...args)
+  }
+}
 
 export interface GenerationRequest {
   prompt: string
@@ -34,229 +53,328 @@ interface SegmentationResponse {
 }
 
 export class GeminiService {
-  async generateImage(request: GenerationRequest): Promise<string[]> {
-    try {
-      // Build a single user message with multiple parts (prompt + references)
-      const parts: any[] = [{ text: request.prompt }]
+  private activeToken = 0
 
-      // Add reference images if provided
-      if (request.referenceImages && request.referenceImages.length > 0) {
-        request.referenceImages.forEach(image => {
-          parts.push({
-            inlineData: {
-              mimeType: 'image/png',
-              data: image,
-            },
-          })
-        })
-      }
-
-      // Debug: request summary
-      console.debug('[GeminiService.generateImage] Request summary', {
-        promptLen: request.prompt?.length,
-        refsCount: request.referenceImages?.length || 0,
-        temperature: request.temperature,
-        seed: request.seed,
-      })
-
-      // The API expects an array of Content objects with role + parts
-      const contents: any = [
-        {
-          role: 'user',
-          parts,
-        },
-      ]
-
-      const response = await genAI.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
-        contents,
-        // Pass config when provided (cast as any to avoid SDK typing drift)
-        generationConfig: {
-          temperature: request.temperature,
-          seed: request.seed,
-        } as any,
-      } as any)
-
-      // Debug: response shape
-      const anyResp: any = response as any
-      const partsOut = anyResp?.candidates?.[0]?.content?.parts ?? []
-      console.debug('[GeminiService.generateImage] Response parts', {
-        hasCandidates: !!anyResp?.candidates?.length,
-        partsCount: partsOut.length,
-        partKinds: partsOut.map((p: any) => ({
-          hasInlineData: !!p?.inlineData,
-          mimeType: p?.inlineData?.mimeType,
-          dataLen: p?.inlineData?.data?.length || 0,
-          hasFileData: !!p?.fileData,
-          hasMedia: !!p?.media,
-          hasText: typeof p?.text === 'string' ? p.text.length : 0,
-        })),
-      })
-
-      const images: string[] = []
-
-      if (partsOut.length) {
-        for (const part of partsOut) {
-          if (part.inlineData?.data) {
-            images.push(part.inlineData.data)
-          }
-        }
-      }
-
-      console.debug('[GeminiService.generateImage] Extracted images', {
-        count: images.length,
-        firstLen: images[0]?.length || 0,
-      })
-
-      return images
-    } catch (error) {
-      console.error('Error generating image:', error)
-      throw new Error('Failed to generate image. Please try again.')
-    }
+  cancelAll() {
+    // Invalida todas las respuestas en vuelo
+    this.activeToken++
+    debug('[GeminiService.cancelAll] Cancel token incremented', { activeToken: this.activeToken })
   }
 
-  async editImage(request: EditRequest): Promise<string[]> {
-    try {
-      // Build a single user message with multiple parts (instruction + base image + optional mask + refs)
-      const parts: any[] = [
-        { text: this.buildEditPrompt(request) },
-        {
-          inlineData: {
-            mimeType: 'image/png',
-            data: request.originalImage,
-          },
-        },
-      ]
+  private computeBackoff(attempt: number): number {
+    const base = 500 * Math.pow(2, attempt)
+    const jitter = Math.floor(Math.random() * 200)
+    return base + jitter
+  }
 
-      // Add reference images if provided
-      if (request.referenceImages && request.referenceImages.length > 0) {
-        request.referenceImages.forEach(image => {
-          parts.push({
-            inlineData: {
-              mimeType: 'image/png',
-              data: image,
-            },
-          })
-        })
+  private shouldRetry(err: any): boolean {
+    const message = String(err?.message || err)
+    // Reintentar por timeout, 429 y 5xx, errores de red
+    return /timeout|aborted|429|5\d\d|network|fetch/i.test(message)
+  }
+
+  private async withTimeoutAndCancellation<T>(promise: Promise<T>, timeoutMs: number, localToken: number): Promise<T> {
+    const timeoutPromise = new Promise<T>((_, reject) => {
+      const id = setTimeout(() => {
+        clearTimeout(id)
+        reject(new Error('timeout'))
+      }, timeoutMs)
+    })
+    const result = await Promise.race([promise, timeoutPromise])
+    // Si se canceló durante la espera, abortar flujo
+    if (localToken !== this.activeToken) {
+      throw new Error('aborted')
+    }
+    return result as T
+  }
+
+  private async requestWithRetry<T>(fn: () => Promise<T>): Promise<T> {
+    let attempt = 0
+    let lastError: any
+    // Captura el token de cancelación al inicio del intento
+    while (attempt <= MAX_RETRIES) {
+      const tokenAtStart = this.activeToken
+      try {
+        const result = await this.withTimeoutAndCancellation(fn(), TIMEOUT_MS, tokenAtStart)
+        return result
+      } catch (err: any) {
+        lastError = err
+        if (tokenAtStart !== this.activeToken) {
+          debug('[GeminiService.requestWithRetry] Aborted in-flight request')
+          throw new Error('cancelled')
+        }
+        if (!this.shouldRetry(err) || attempt === MAX_RETRIES) {
+          throw err
+        }
+        const delay = this.computeBackoff(attempt)
+        debug('[GeminiService.requestWithRetry] Retry backoff', { attempt, delay })
+        await new Promise(res => setTimeout(res, delay))
+        attempt++
       }
+    }
+    throw lastError
+  }
 
-      if (request.maskImage) {
+  private extractBase64ImagesFromResponse(response: any): string[] {
+    const partsOut = response?.candidates?.[0]?.content?.parts ?? []
+    const images: string[] = []
+    if (partsOut.length) {
+      for (const part of partsOut) {
+        if (part?.inlineData?.data) {
+          images.push(part.inlineData.data)
+        }
+      }
+    }
+    debug('[GeminiService.extractBase64ImagesFromResponse] parts', {
+      partsCount: partsOut.length,
+      images: images.length,
+    })
+    return images
+  }
+
+  private buildGenerateCacheKey(request: GenerationRequest): string {
+    const refs = request.referenceImages?.map(img => img.slice(0, 64)) ?? []
+    const keyObj = {
+      t: 'gen',
+      m: MODEL,
+      p: request.prompt?.trim() || '',
+      temp: request.temperature ?? null,
+      seed: request.seed ?? null,
+      refs,
+    }
+    return JSON.stringify(keyObj)
+  }
+
+  private buildEditCacheKey(request: EditRequest): string {
+    const refs = request.referenceImages?.map(img => img.slice(0, 32)) ?? []
+    const keyObj = {
+      t: 'edit',
+      m: MODEL,
+      instr: request.instruction?.trim() || '',
+      temp: request.temperature ?? null,
+      seed: request.seed ?? null,
+      base: request.originalImage?.slice(0, 64) || '',
+      mask: request.maskImage ? request.maskImage.slice(0, 64) : null,
+      refs,
+    }
+    return JSON.stringify(keyObj)
+  }
+
+  async generateImage(request: GenerationRequest): Promise<string[]> {
+    if (!genAI) {
+      throw new Error('Missing VITE_GEMINI_API_KEY. Configure your API key in .env')
+    }
+
+    // Build parts
+    const parts: any[] = [{ text: request.prompt }]
+    if (request.referenceImages && request.referenceImages.length > 0) {
+      request.referenceImages.forEach(image => {
         parts.push({
           inlineData: {
             mimeType: 'image/png',
-            data: request.maskImage,
+            data: image,
           },
         })
-      }
-
-      // Debug: request summary
-      console.debug('[GeminiService.editImage] Request summary', {
-        instrLen: request.instruction?.length,
-        hasMask: !!request.maskImage,
-        refsCount: request.referenceImages?.length || 0,
-        temperature: request.temperature,
-        seed: request.seed,
-        baseImageLen: request.originalImage?.length,
       })
+    }
 
-      // The API expects Content objects
-      const contents: any = [
-        {
-          role: 'user',
-          parts,
-        },
-      ]
+    debug('[GeminiService.generateImage] Request summary', {
+      promptLen: request.prompt?.length,
+      refsCount: request.referenceImages?.length || 0,
+      temperature: request.temperature,
+      seed: request.seed,
+      model: MODEL,
+      timeoutMs: TIMEOUT_MS,
+      maxRetries: MAX_RETRIES,
+    })
 
-      const response = await genAI.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
+    const contents: any = [{ role: 'user', parts }]
+
+    // Cache lookup
+    const cacheKey = this.buildGenerateCacheKey(request)
+    try {
+      const cached = await CacheService.getGenerationResult(cacheKey)
+      if (cached?.images?.length) {
+        debug('[GeminiService.generateImage] Cache hit', { count: cached.images.length })
+        return cached.images
+      }
+    } catch {
+      // ignore cache failures
+    }
+
+    const response = await this.requestWithRetry(() =>
+      genAI.models.generateContent({
+        model: MODEL,
         contents,
         generationConfig: {
           temperature: request.temperature,
           seed: request.seed,
         } as any,
-      } as any)
+        safetySettings: SAFETY_SETTINGS as any,
+      } as any),
+    )
 
-      // Debug: response parts
-      const anyResp: any = response as any
-      const partsOut = anyResp?.candidates?.[0]?.content?.parts ?? []
-      console.debug('[GeminiService.editImage] Response parts', {
-        hasCandidates: !!anyResp?.candidates?.length,
-        partsCount: partsOut.length,
-        partKinds: partsOut.map((p: any) => ({
-          hasInlineData: !!p?.inlineData,
-          mimeType: p?.inlineData?.mimeType,
-          dataLen: p?.inlineData?.data?.length || 0,
-          hasFileData: !!p?.fileData,
-          hasMedia: !!p?.media,
-          hasText: typeof p?.text === 'string' ? p.text.length : 0,
-        })),
-      })
+    const images = this.extractBase64ImagesFromResponse(response as any)
+    debug('[GeminiService.generateImage] Extracted images', {
+      count: images.length,
+      firstLen: images[0]?.length || 0,
+    })
 
-      const images: string[] = []
-
-      if (partsOut.length) {
-        for (const part of partsOut) {
-          if (part.inlineData?.data) {
-            images.push(part.inlineData.data)
-          }
-        }
+    if (images.length) {
+      // Cache write-through
+      try {
+        await CacheService.setGenerationResult(cacheKey, images)
+      } catch {
+        // ignore cache failures
       }
-
-      console.debug('[GeminiService.editImage] Extracted images', {
-        count: images.length,
-        firstLen: images[0]?.length || 0,
-      })
-
-      return images
-    } catch (error) {
-      console.error('Error editing image:', error)
-      throw new Error('Failed to edit image. Please try again.')
     }
+
+    return images
+  }
+
+  async editImage(request: EditRequest): Promise<string[]> {
+    if (!genAI) {
+      throw new Error('Missing VITE_GEMINI_API_KEY. Configure your API key in .env')
+    }
+
+    // Build a single user message with multiple parts (instruction + base image + optional mask + refs)
+    const parts: any[] = [
+      { text: this.buildEditPrompt(request) },
+      {
+        inlineData: {
+          mimeType: 'image/png',
+          data: request.originalImage,
+        },
+      },
+    ]
+
+    if (request.referenceImages && request.referenceImages.length > 0) {
+      request.referenceImages.forEach(image => {
+        parts.push({
+          inlineData: {
+            mimeType: 'image/png',
+            data: image,
+          },
+        })
+      })
+    }
+
+    if (request.maskImage) {
+      parts.push({
+        inlineData: {
+          mimeType: 'image/png',
+          data: request.maskImage,
+        },
+      })
+    }
+
+    debug('[GeminiService.editImage] Request summary', {
+      instrLen: request.instruction?.length,
+      hasMask: !!request.maskImage,
+      refsCount: request.referenceImages?.length || 0,
+      temperature: request.temperature,
+      seed: request.seed,
+      baseImageLen: request.originalImage?.length,
+      model: MODEL,
+      timeoutMs: TIMEOUT_MS,
+      maxRetries: MAX_RETRIES,
+    })
+
+    const contents: any = [{ role: 'user', parts }]
+
+    // Cache lookup for edits
+    const cacheKey = this.buildEditCacheKey(request)
+    try {
+      const cached = await CacheService.getGenerationResult(cacheKey)
+      if (cached?.images?.length) {
+        debug('[GeminiService.editImage] Cache hit', { count: cached.images.length })
+        return cached.images
+      }
+    } catch {
+      // ignore cache failures
+    }
+
+    const response = await this.requestWithRetry(() =>
+      genAI.models.generateContent({
+        model: MODEL,
+        contents,
+        generationConfig: {
+          temperature: request.temperature,
+          seed: request.seed,
+        } as any,
+        safetySettings: SAFETY_SETTINGS as any,
+      } as any),
+    )
+
+    const images = this.extractBase64ImagesFromResponse(response as any)
+    debug('[GeminiService.editImage] Extracted images', {
+      count: images.length,
+      firstLen: images[0]?.length || 0,
+    })
+
+    if (images.length) {
+      // Cache write-through
+      try {
+        await CacheService.setGenerationResult(cacheKey, images)
+      } catch {
+        // ignore cache failures
+      }
+    }
+
+    return images
   }
 
   async segmentImage(request: SegmentationRequest): Promise<SegmentationResponse> {
-    try {
-      const parts: any[] = [
-        {
-          text: `Analyze this image and create a segmentation mask for: ${request.query}
-  
-  Return a JSON object with this exact structure:
-  {
-    "masks": [
-      {
-        "label": "description of the segmented object",
-        "box_2d": [x, y, width, height],
-        "mask": "base64-encoded binary mask image"
-      }
-    ]
-  }
-  
-  Only segment the specific object or region requested. The mask should be a binary PNG where white pixels (255) indicate the selected region and black pixels (0) indicate the background.`,
-        },
-        {
-          inlineData: {
-            mimeType: 'image/png',
-            data: request.image,
-          },
-        },
-      ]
-
-      const contents: any = [{ role: 'user', parts }]
-
-      const response = await genAI.models.generateContent({
-        model: 'gemini-2.5-flash-image-preview',
-        contents,
-      } as any)
-
-      const candidate: any = (response as any)?.candidates?.[0]
-      if (candidate?.content?.parts?.[0]?.text) {
-        return JSON.parse(candidate.content.parts[0].text)
-      }
-      throw new Error('No response text')
-    } catch (error) {
-      console.error('Error segmenting image:', error)
-      throw new Error('Failed to segment image. Please try again.')
+    if (!genAI) {
+      throw new Error('Missing VITE_GEMINI_API_KEY. Configure your API key in .env')
     }
+
+    const parts: any[] = [
+      {
+        text: `Analyze this image and create a segmentation mask for: ${request.query}
+
+Return a JSON object with this exact structure:
+{
+  "masks": [
+    {
+      "label": "description of the segmented object",
+      "box_2d": [x, y, width, height],
+      "mask": "base64-encoded binary mask image"
+    }
+  ]
+}
+
+Only segment the specific object or region requested. The mask should be a binary PNG where white pixels (255) indicate the selected region and black pixels (0) indicate the background.`,
+      },
+      {
+        inlineData: {
+          mimeType: 'image/png',
+          data: request.image,
+        },
+      },
+    ]
+
+    const contents: any = [{ role: 'user', parts }]
+
+    const response = await this.requestWithRetry(() =>
+      genAI.models.generateContent({
+        model: MODEL,
+        contents,
+      } as any),
+    )
+
+    const candidate: any = (response as any)?.candidates?.[0]
+    if (candidate?.content?.parts?.[0]?.text) {
+      try {
+        return JSON.parse(candidate.content.parts[0].text)
+      } catch (e) {
+        // A veces el JSON viene envuelto en ``` json ```
+        const raw = String(candidate.content.parts[0].text)
+        const cleaned = raw.replace(/```json|```/g, '').trim()
+        return JSON.parse(cleaned)
+      }
+    }
+    throw new Error('No response text')
   }
 
   private buildEditPrompt(request: EditRequest): string {
