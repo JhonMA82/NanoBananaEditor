@@ -17,8 +17,10 @@ interface AppState {
 
   // Brush strokes for painting masks
   brushStrokes: BrushStroke[]
+  brushRedoStack: BrushStroke[]
   brushSize: number
   showMasks: boolean
+  maskOpacity: number
 
   // Generation state
   isGenerating: boolean
@@ -59,6 +61,9 @@ interface AppState {
   clearBrushStrokes: () => void
   setBrushSize: (size: number) => void
   setShowMasks: (show: boolean) => void
+  setMaskOpacity: (opacity: number) => void
+  undoBrushStroke: () => void
+  redoBrushStroke: () => void
 
   setIsGenerating: (generating: boolean) => void
   setRequestState: (state: AppState['requestState']) => void
@@ -92,8 +97,10 @@ export const useAppStore = create<AppState>()(
       editReferenceImages: [],
 
       brushStrokes: [],
+      brushRedoStack: [],
       brushSize: 20,
       showMasks: true,
+      maskOpacity: 0.6,
 
       isGenerating: false,
       requestState: 'idle',
@@ -140,10 +147,30 @@ export const useAppStore = create<AppState>()(
       addBrushStroke: stroke =>
         set(state => ({
           brushStrokes: [...state.brushStrokes, stroke],
+          brushRedoStack: [],
         })),
-      clearBrushStrokes: () => set({ brushStrokes: [] }),
+      clearBrushStrokes: () => set({ brushStrokes: [], brushRedoStack: [] }),
       setBrushSize: size => set({ brushSize: size }),
       setShowMasks: show => set({ showMasks: show }),
+      setMaskOpacity: opacity => set({ maskOpacity: opacity }),
+      undoBrushStroke: () =>
+        set(state => {
+          if (state.brushStrokes.length === 0) return {}
+          const last = state.brushStrokes[state.brushStrokes.length - 1]
+          return {
+            brushStrokes: state.brushStrokes.slice(0, -1),
+            brushRedoStack: [last, ...state.brushRedoStack],
+          }
+        }),
+      redoBrushStroke: () =>
+        set(state => {
+          if (state.brushRedoStack.length === 0) return {}
+          const [first, ...rest] = state.brushRedoStack
+          return {
+            brushStrokes: [...state.brushStrokes, first],
+            brushRedoStack: rest,
+          }
+        }),
 
       setIsGenerating: generating => set({ isGenerating: generating }),
       setRequestState: state => set({ requestState: state }),

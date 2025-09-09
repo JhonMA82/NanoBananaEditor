@@ -1,9 +1,9 @@
 import type { KonvaEventObject } from 'konva/lib/Node'
 import type { Stage as KonvaStage } from 'konva/lib/Stage'
-import { Download, Eraser, Eye, EyeOff, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, Eraser, Eye, EyeOff, RotateCcw, RotateCw, ZoomIn, ZoomOut } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Image as KonvaImage, Layer, Line, Stage } from 'react-konva'
+import { Image as KonvaImage, Layer, Line, Circle, Stage } from 'react-konva'
 import { useAppStore } from '../store/useAppStore'
 import { cn } from '../utils/cn'
 import { Button } from './ui/Button'
@@ -12,6 +12,7 @@ export const ImageCanvas: React.FC = () => {
   const { t } = useTranslation()
   const {
     canvasImage,
+    setCanvasImage,
     canvasZoom,
     setCanvasZoom,
     canvasPan,
@@ -25,6 +26,11 @@ export const ImageCanvas: React.FC = () => {
     isGenerating,
     brushSize,
     setBrushSize,
+    maskOpacity,
+    setMaskOpacity,
+    undoBrushStroke,
+    redoBrushStroke,
+    // for redo availability
   } = useAppStore()
 
   const stageRef = useRef<KonvaStage>(null)
@@ -32,6 +38,7 @@ export const ImageCanvas: React.FC = () => {
   const [stageSize, setStageSize] = useState({ width: 800, height: 600 })
   const [isDrawing, setIsDrawing] = useState(false)
   const [currentStroke, setCurrentStroke] = useState<number[]>([])
+  const [brushPreview, setBrushPreview] = useState<{ x: number; y: number } | null>(null)
 
   // Load image and auto-fit when canvasImage changes
   useEffect(() => {
@@ -81,6 +88,33 @@ export const ImageCanvas: React.FC = () => {
     return () => window.removeEventListener('resize', updateSize)
   }, [])
 
+  const handleWheel = (e: any) => {
+    e.evt.preventDefault()
+    const stage = e.target.getStage()
+    if (!stage) return
+    const pointer = stage.getPointerPosition()
+    if (!pointer) return
+
+    const oldScale = canvasZoom
+    const scaleBy = 1.05
+    const direction = e.evt.deltaY > 0 ? -1 : 1
+    const newScale = Math.max(0.1, Math.min(3, direction > 0 ? oldScale * scaleBy : oldScale / scaleBy))
+
+    const stageX = canvasPan.x * oldScale
+    const stageY = canvasPan.y * oldScale
+    const mousePointToX = (pointer.x - stageX) / oldScale
+    const mousePointToY = (pointer.y - stageY) / oldScale
+
+    const newStageX = pointer.x - mousePointToX * newScale
+    const newStageY = pointer.y - mousePointToY * newScale
+
+    setCanvasZoom(newScale)
+    setCanvasPan({
+      x: newStageX / newScale,
+      y: newStageY / newScale,
+    })
+  }
+
   const handleMouseDown = (e: KonvaEventObject<MouseEvent>) => {
     if (selectedTool !== 'mask' || !image) return
 
@@ -107,10 +141,8 @@ export const ImageCanvas: React.FC = () => {
   }
 
   const handleMouseMove = (e: KonvaEventObject<MouseEvent>) => {
-    if (!isDrawing || selectedTool !== 'mask' || !image) return
-
     const stage = e.target.getStage()
-    if (!stage) return
+    if (!stage || !image) return
 
     // Use Konva's getRelativePointerPosition for accurate coordinates
     const relativePos = stage.getRelativePointerPosition()
@@ -123,6 +155,18 @@ export const ImageCanvas: React.FC = () => {
     // Convert to image-relative coordinates
     const relativeX = relativePos.x - imageX
     const relativeY = relativePos.y - imageY
+
+    // Update brush preview when in mask tool
+    if (selectedTool === 'mask') {
+      if (relativeX >= 0 && relativeX <= image.width && relativeY >= 0 && relativeY <= image.height) {
+        setBrushPreview({ x: relativeX, y: relativeY })
+      } else {
+        setBrushPreview(null)
+      }
+    }
+
+    // Drawing path
+    if (!isDrawing || selectedTool !== 'mask') return
 
     // Check if within image bounds
     if (relativeX >= 0 && relativeX <= image.width && relativeY >= 0 && relativeY <= image.height) {
@@ -214,6 +258,24 @@ export const ImageCanvas: React.FC = () => {
                   />
                   <span className="text-xs text-gray-400 w-6">{brushSize}</span>
                 </div>
+                <Button variant="outline" size="sm" onClick={undoBrushStroke} disabled={brushStrokes.length === 0}>
+                  <RotateCcw className="h-4 w-4" />
+                </Button>
+                <Button variant="outline" size="sm" onClick={redoBrushStroke}>
+                  <RotateCw className="h-4 w-4" />
+                </Button>
+                <div className="hidden sm:flex items-center space-x-2 mx-2">
+                  <span className="text-xs text-gray-400">{t('canvas.maskOpacity')}</span>
+                  <input
+                    type="range"
+                    min="0.1"
+                    max="1"
+                    step="0.1"
+                    value={maskOpacity}
+                    onChange={e => setMaskOpacity(parseFloat(e.target.value))}
+                    className="w-20 h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer slider"
+                  />
+                </div>
                 <Button variant="outline" size="sm" onClick={clearBrushStrokes} disabled={brushStrokes.length === 0}>
                   <Eraser className="h-4 w-4" />
                 </Button>
@@ -241,7 +303,20 @@ export const ImageCanvas: React.FC = () => {
       </div>
 
       {/* Canvas Area */}
-      <div id="canvas-container" className="flex-1 relative overflow-hidden bg-gray-800">
+      <div
+        id="canvas-container"
+        className="flex-1 relative overflow-hidden bg-gray-800"
+        onDragOver={e => e.preventDefault()}
+        onDrop={e => {
+          e.preventDefault()
+          const file = e.dataTransfer?.files?.[0]
+          if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader()
+            reader.onload = () => setCanvasImage(reader.result as string)
+            reader.readAsDataURL(file)
+          }
+        }}
+      >
         {!image && !isGenerating && (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
@@ -278,9 +353,15 @@ export const ImageCanvas: React.FC = () => {
               y: e.target.y() / canvasZoom,
             })
           }}
+          onWheel={handleWheel}
           onMouseDown={handleMouseDown}
-          onMousemove={handleMouseMove}
-          onMouseup={handleMouseUp}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={() => {
+            setIsDrawing(false)
+            setCurrentStroke([])
+            setBrushPreview(null)
+          }}
           style={{
             cursor: selectedTool === 'mask' ? 'crosshair' : 'default',
           }}
@@ -306,7 +387,7 @@ export const ImageCanvas: React.FC = () => {
                   lineCap="round"
                   lineJoin="round"
                   globalCompositeOperation="source-over"
-                  opacity={0.6}
+                  opacity={maskOpacity}
                   x={(stageSize.width / canvasZoom - (image?.width || 0)) / 2}
                   y={(stageSize.height / canvasZoom - (image?.height || 0)) / 2}
                 />
@@ -322,9 +403,20 @@ export const ImageCanvas: React.FC = () => {
                 lineCap="round"
                 lineJoin="round"
                 globalCompositeOperation="source-over"
-                opacity={0.6}
+                opacity={maskOpacity}
                 x={(stageSize.width / canvasZoom - (image?.width || 0)) / 2}
                 y={(stageSize.height / canvasZoom - (image?.height || 0)) / 2}
+              />
+            )}
+            {/* Brush preview ring */}
+            {selectedTool === 'mask' && brushPreview && image && (
+              <Circle
+                x={(stageSize.width / canvasZoom - (image?.width || 0)) / 2 + (brushPreview?.x || 0)}
+                y={(stageSize.height / canvasZoom - (image?.height || 0)) / 2 + (brushPreview?.y || 0)}
+                radius={brushSize / 2}
+                stroke="#A855F7"
+                dash={[4, 4]}
+                opacity={0.9}
               />
             )}
           </Layer>

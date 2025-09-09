@@ -51,6 +51,7 @@
     "generate": "Generar",
     "edit": "Editar",
     "select": "Seleccionar",
+    "mask": "Máscara",
     "referenceImages": "Imágenes de referencia",
     "styleReferences": "Referencias de estilo",
     "uploadImage": "Subir imagen",
@@ -66,6 +67,8 @@
     "hide": "Ocultar",
     "show": "Mostrar",
     "advancedControls": "Controles avanzados",
+    "reroll": "Re-lanzar",
+    "retainSeed": "Conservar semilla",
     "clearSession": "Limpiar sesión",
     "clearConfirm": "Esto borrará tu prompt, imágenes y ajustes.",
     "yesClear": "Sí, limpiar",
@@ -124,7 +127,8 @@
     "masks": "Máscaras",
     "download": "Descargar",
     "creatingImage": "Creando imagen...",
-    "brushStroke": "trazo(s)"
+    "brushStroke": "trazo(s)",
+    "maskOpacity": "Opacidad de máscara"
   },
   "modal": {
     "title": "Vista Previa de Imagen",

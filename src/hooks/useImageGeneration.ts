@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { EditRequest, geminiService, GenerationRequest } from '../services/geminiService'
 import { useAppStore } from '../store/useAppStore'
 import { Asset, Edit, Generation } from '../types'
-import { generateId } from '../utils/imageUtils'
+import { createImageFromBase64, generateId } from '../utils/imageUtils'
 
 export const useImageGeneration = () => {
   const { addGeneration, setIsGenerating, setRequestState, setCanvasImage, setCurrentProject, currentProject } =
@@ -10,6 +10,7 @@ export const useImageGeneration = () => {
 
   const generateMutation = useMutation({
     mutationFn: async (request: GenerationRequest) => {
+      geminiService.cancelAll()
       const images = await geminiService.generateImage(request)
       return images
     },
@@ -17,7 +18,7 @@ export const useImageGeneration = () => {
       setRequestState('generating')
       setIsGenerating(true)
     },
-    onSuccess: (images, request) => {
+    onSuccess: async (images, request) => {
       console.debug('[useImageGeneration] onSuccess', {
         imagesCount: images.length,
         firstLen: images[0]?.length || 0,
@@ -28,15 +29,32 @@ export const useImageGeneration = () => {
         )
       }
       if (images.length > 0) {
-        const outputAssets: Asset[] = images.map(base64 => ({
-          id: generateId(),
-          type: 'output',
-          url: `data:image/png;base64,${base64}`,
-          mime: 'image/png',
-          width: 1024, // Default Gemini output size
-          height: 1024,
-          checksum: base64.slice(0, 32), // Simple checksum
-        }))
+        const outputAssets: Asset[] = await Promise.all(
+          images.map(async base64 => {
+            try {
+              const img = await createImageFromBase64(base64)
+              return {
+                id: generateId(),
+                type: 'output',
+                url: `data:image/png;base64,${base64}`,
+                mime: 'image/png',
+                width: img.width,
+                height: img.height,
+                checksum: base64.slice(0, 32),
+              } as Asset
+            } catch {
+              return {
+                id: generateId(),
+                type: 'output',
+                url: `data:image/png;base64,${base64}`,
+                mime: 'image/png',
+                width: 1024,
+                height: 1024,
+                checksum: base64.slice(0, 32),
+              } as Asset
+            }
+          }),
+        )
 
         const generation: Generation = {
           id: generateId(),
@@ -111,6 +129,7 @@ export const useImageEditing = () => {
 
   const editMutation = useMutation({
     mutationFn: async (instruction: string) => {
+      geminiService.cancelAll()
       // Always use canvas image as primary target if available, otherwise use first uploaded image
       const sourceImage = canvasImage || editReferenceImages[0]
       if (!sourceImage) throw new Error('No image to edit')
@@ -223,21 +242,51 @@ export const useImageEditing = () => {
       setRequestState('generating')
       setIsGenerating(true)
     },
-    onSuccess: ({ images, maskedReferenceImage }, instruction) => {
+    onSuccess: async ({ images, maskedReferenceImage }, instruction) => {
       if (images.length > 0) {
-        const outputAssets: Asset[] = images.map(base64 => ({
-          id: generateId(),
-          type: 'output',
-          url: `data:image/png;base64,${base64}`,
-          mime: 'image/png',
-          width: 1024,
-          height: 1024,
-          checksum: base64.slice(0, 32),
-        }))
+        const outputAssets: Asset[] = await Promise.all(
+          images.map(async base64 => {
+            try {
+              const img = await createImageFromBase64(base64)
+              return {
+                id: generateId(),
+                type: 'output',
+                url: `data:image/png;base64,${base64}`,
+                mime: 'image/png',
+                width: img.width,
+                height: img.height,
+                checksum: base64.slice(0, 32),
+              } as Asset
+            } catch {
+              return {
+                id: generateId(),
+                type: 'output',
+                url: `data:image/png;base64,${base64}`,
+                mime: 'image/png',
+                width: 1024,
+                height: 1024,
+                checksum: base64.slice(0, 32),
+              } as Asset
+            }
+          }),
+        )
 
         // Create mask reference asset if we have one
-        const maskReferenceAsset: Asset | undefined = maskedReferenceImage
-          ? {
+        let maskReferenceAsset: Asset | undefined = undefined
+        if (maskedReferenceImage) {
+          try {
+            const maskImg = await createImageFromBase64(maskedReferenceImage)
+            maskReferenceAsset = {
+              id: generateId(),
+              type: 'mask',
+              url: `data:image/png;base64,${maskedReferenceImage}`,
+              mime: 'image/png',
+              width: maskImg.width,
+              height: maskImg.height,
+              checksum: maskedReferenceImage.slice(0, 32),
+            }
+          } catch {
+            maskReferenceAsset = {
               id: generateId(),
               type: 'mask',
               url: `data:image/png;base64,${maskedReferenceImage}`,
@@ -246,7 +295,8 @@ export const useImageEditing = () => {
               height: 1024,
               checksum: maskedReferenceImage.slice(0, 32),
             }
-          : undefined
+          }
+        }
 
         const edit: Edit = {
           id: generateId(),

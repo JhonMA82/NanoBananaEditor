@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, Edit3, HelpCircle, MousePointer, RotateCcw, Upload, Wand2 } from 'lucide-react'
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useImageEditing, useImageGeneration } from '../hooks/useImageGeneration'
 import { geminiService } from '../services/geminiService'
@@ -44,6 +44,7 @@ export const PromptComposer: React.FC = () => {
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const [showHintsModal, setShowHintsModal] = useState(false)
+  const [retainSeed, setRetainSeed] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleGenerate = () => {
@@ -100,6 +101,37 @@ export const PromptComposer: React.FC = () => {
     }
   }
 
+  // Paste image from clipboard support
+  useEffect(() => {
+    const onPaste = async (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items
+      if (!items) return
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i]
+        if (it.type?.startsWith('image/')) {
+          const file = it.getAsFile && it.getAsFile()
+          if (file) {
+            try {
+              const base64 = await blobToBase64(file)
+              const originalDataUrl = `data:${file.type};base64,${base64}`
+              if (selectedTool === 'generate') {
+                const maxDim = Number(import.meta.env.VITE_MAX_REF_IMAGE_DIM) || 1024
+                const maxBytes = Number(import.meta.env.VITE_MAX_REF_IMAGE_BYTES) || 1500000
+                const optimizedRefDataUrl = await optimizeDataUrlForReference(originalDataUrl, maxDim, maxBytes)
+                addUploadedImage(optimizedRefDataUrl)
+              } else {
+                setCanvasImage(originalDataUrl)
+              }
+            } catch {}
+            break
+          }
+        }
+      }
+    }
+    window.addEventListener('paste', onPaste as any)
+    return () => window.removeEventListener('paste', onPaste as any)
+  }, [selectedTool, addUploadedImage, setCanvasImage])
+
   const handleClearSession = () => {
     setCurrentPrompt('')
     clearUploadedImages()
@@ -111,10 +143,48 @@ export const PromptComposer: React.FC = () => {
     setShowClearConfirm(false)
   }
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.shiftKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault()
+        if (!isGenerating && currentPrompt.trim()) {
+          if (selectedTool === 'generate') {
+            const referenceImages = uploadedImages
+              .filter(img => img.includes('base64,'))
+              .map(img => img.split('base64,')[1])
+            const newSeed = retainSeed && seed !== null ? seed : Math.floor(Math.random() * 1_000_000_000)
+            setSeed(newSeed)
+            generate({
+              prompt: currentPrompt,
+              referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+              temperature,
+              seed: newSeed,
+            })
+          } else if (selectedTool === 'edit' || selectedTool === 'mask') {
+            edit(currentPrompt)
+          }
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [
+    isGenerating,
+    currentPrompt,
+    selectedTool,
+    retainSeed,
+    seed,
+    uploadedImages,
+    temperature,
+    generate,
+    edit,
+    setSeed,
+  ])
+
   const tools = [
     { id: 'generate', icon: Wand2, label: t('composer.generate'), description: 'Create from text' },
     { id: 'edit', icon: Edit3, label: t('composer.edit'), description: 'Modify existing' },
-    { id: 'mask', icon: MousePointer, label: t('composer.select'), description: 'Click to select' },
+    { id: 'mask', icon: MousePointer, label: t('composer.mask'), description: 'Paint mask' },
   ] as const
 
   if (!showPromptPanel) {
@@ -272,7 +342,7 @@ export const PromptComposer: React.FC = () => {
           </button>
         </div>
 
-        {/* Generate Button */}
+        {/* Generate / Edit Button */}
         <Button
           onClick={handleGenerate}
           disabled={isGenerating || !currentPrompt.trim()}
@@ -290,6 +360,34 @@ export const PromptComposer: React.FC = () => {
             </>
           )}
         </Button>
+
+        {/* Re-roll */}
+        <Button
+          variant="outline"
+          onClick={() => {
+            if (isGenerating || !currentPrompt.trim()) return
+            if (selectedTool === 'generate') {
+              const referenceImages = uploadedImages
+                .filter(img => img.includes('base64,'))
+                .map(img => img.split('base64,')[1])
+              const newSeed = retainSeed && seed !== null ? seed : Math.floor(Math.random() * 1_000_000_000)
+              setSeed(newSeed)
+              generate({
+                prompt: currentPrompt,
+                referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+                temperature,
+                seed: newSeed,
+              })
+            } else if (selectedTool === 'edit' || selectedTool === 'mask') {
+              edit(currentPrompt)
+            }
+          }}
+          disabled={isGenerating || !currentPrompt.trim()}
+          className="w-full h-10 mt-2"
+        >
+          {t('composer.reroll')}
+        </Button>
+
         {isGenerating && (
           <Button
             variant="outline"
@@ -364,6 +462,10 @@ export const PromptComposer: React.FC = () => {
                   placeholder={t('composer.random')}
                   className="w-full h-8 px-2 bg-gray-900 border border-gray-700 rounded text-xs text-gray-100"
                 />
+                <label className="mt-2 flex items-center space-x-2 text-xs text-gray-400">
+                  <input type="checkbox" checked={retainSeed} onChange={e => setRetainSeed(e.target.checked)} />
+                  <span>{t('composer.retainSeed')}</span>
+                </label>
               </div>
             </div>
           )}
@@ -400,4 +502,41 @@ export const PromptComposer: React.FC = () => {
       <PromptHints open={showHintsModal} onOpenChange={setShowHintsModal} />
     </>
   )
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.shiftKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault()
+        if (!isGenerating && currentPrompt.trim()) {
+          if (selectedTool === 'generate') {
+            const referenceImages = uploadedImages
+              .filter(img => img.includes('base64,'))
+              .map(img => img.split('base64,')[1])
+            const newSeed = retainSeed && seed !== null ? seed : Math.floor(Math.random() * 1_000_000_000)
+            setSeed(newSeed)
+            generate({
+              prompt: currentPrompt,
+              referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
+              temperature,
+              seed: newSeed,
+            })
+          } else if (selectedTool === 'edit' || selectedTool === 'mask') {
+            edit(currentPrompt)
+          }
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [
+    isGenerating,
+    currentPrompt,
+    selectedTool,
+    retainSeed,
+    seed,
+    uploadedImages,
+    temperature,
+    generate,
+    edit,
+    setSeed,
+  ])
 }

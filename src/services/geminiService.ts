@@ -52,6 +52,15 @@ interface SegmentationResponse {
   }>
 }
 
+export class SafetyBlockedError extends Error {
+  public reason?: string
+  constructor(message = 'Safety block', reason?: string) {
+    super(message)
+    this.name = 'SafetyBlockedError'
+    this.reason = reason
+  }
+}
+
 export class GeminiService {
   private activeToken = 0
 
@@ -116,18 +125,99 @@ export class GeminiService {
   }
 
   private extractBase64ImagesFromResponse(response: any): string[] {
-    const partsOut = response?.candidates?.[0]?.content?.parts ?? []
+    const candidate = response?.candidates?.[0]
+
+    // Safety detection
+    const blockReason = response?.promptFeedback?.blockReason || candidate?.finishReason
+    const safetyRatings = candidate?.safetyRatings
+    const blocked =
+      /safety/i.test(String(blockReason || '')) ||
+      (Array.isArray(safetyRatings) && safetyRatings.some((r: any) => r?.blocked === true))
+
+    if (blocked) {
+      throw new SafetyBlockedError('Generation blocked by safety', String(blockReason || 'safety'))
+    }
+
+    const partsOut = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : []
     const images: string[] = []
+
+    // Instrumentation: resumir shape de las partes para entender el esquema real
+    try {
+      const summaries = partsOut.map((part: any, idx: number) => ({
+        idx,
+        keys: Object.keys(part || {}),
+        hasText: typeof part?.text === 'string',
+        textSample: typeof part?.text === 'string' ? String(part.text).slice(0, 100) : null,
+        hasInlineData: !!part?.inlineData || !!part?.inline_data,
+        inlineKeys: part?.inlineData
+          ? Object.keys(part.inlineData)
+          : part?.inline_data
+          ? Object.keys(part.inline_data)
+          : [],
+        inlineMime: part?.inlineData?.mimeType || part?.inline_data?.mimeType || part?.inline_data?.mime_type || null,
+        hasFileData: !!part?.fileData || !!part?.file_data,
+        fileKeys: part?.fileData ? Object.keys(part.fileData) : part?.file_data ? Object.keys(part.file_data) : [],
+        hasMedia: !!part?.media || !!part?.image,
+        mediaKeys: part?.media ? Object.keys(part.media) : part?.image ? Object.keys(part.image) : [],
+      }))
+      debug('[GeminiService.extractBase64ImagesFromResponse] part summaries', { count: summaries.length, summaries })
+      debug('[GeminiService.extractBase64ImagesFromResponse] finish/safety', {
+        blockReason: String(blockReason || ''),
+        safetyCount: Array.isArray(safetyRatings) ? safetyRatings.length : 0,
+      })
+    } catch {
+      // ignore logging errors
+    }
+
     if (partsOut.length) {
       for (const part of partsOut) {
-        if (part?.inlineData?.data) {
-          images.push(part.inlineData.data)
+        // 1) inlineData variants (camelCase / snake_case)
+        const inlineData =
+          part?.inlineData?.data ||
+          part?.inline_data?.data ||
+          part?.inlineData?.bytes ||
+          part?.inline_data?.bytes ||
+          null
+        if (inlineData && typeof inlineData === 'string') {
+          images.push(inlineData)
+          continue
+        }
+
+        // 2) media/image containers (algunos SDKs envuelven bajo media o image)
+        const mediaInline =
+          part?.media?.inlineData?.data ||
+          part?.media?.inline_data?.data ||
+          part?.image?.inlineData?.data ||
+          part?.image?.inline_data?.data ||
+          null
+        if (mediaInline && typeof mediaInline === 'string') {
+          images.push(mediaInline)
+          continue
+        }
+
+        // 3) fileData con datos embebidos (raro)
+        const fileData = part?.fileData?.data || part?.file_data?.data || null
+        if (fileData && typeof fileData === 'string') {
+          images.push(fileData)
+          continue
+        }
+
+        // 4) Data URL embebido en texto
+        const text: string | undefined = part?.text
+        if (typeof text === 'string' && text.includes('base64,')) {
+          const match = text.match(/base64,([A-Za-z0-9+/=]+)/)
+          if (match?.[1]) {
+            images.push(match[1])
+            continue
+          }
         }
       }
     }
+
     debug('[GeminiService.extractBase64ImagesFromResponse] parts', {
       partsCount: partsOut.length,
       images: images.length,
+      firstLen: images[0]?.length || 0,
     })
     return images
   }
@@ -209,6 +299,7 @@ export class GeminiService {
         generationConfig: {
           temperature: request.temperature,
           seed: request.seed,
+          responseMimeType: 'image/png',
         } as any,
         safetySettings: SAFETY_SETTINGS as any,
       } as any),

@@ -10,9 +10,15 @@ export const useKeyboardShortcuts = () => {
     showPromptPanel,
     currentPrompt,
     isGenerating,
+    setShowMasks,
+    showMasks,
+    setBrushSize,
+    brushSize,
+    undoBrushStroke,
+    redoBrushStroke,
   } = useAppStore()
 
-  console.log('useKeyboardShortcuts: Store destructured successfully')
+  // keyboard shortcuts active
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -28,6 +34,24 @@ export const useKeyboardShortcuts = () => {
         return
       }
 
+      // Undo/Redo (ignore when typing in inputs/textarea)
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
+      ) {
+        const key = event.key.toLowerCase()
+        if (key === 'z') {
+          event.preventDefault()
+          undoBrushStroke()
+          return
+        }
+        if (key === 'y') {
+          event.preventDefault()
+          redoBrushStroke()
+          return
+        }
+      }
+
       switch (event.key.toLowerCase()) {
         case 'e':
           event.preventDefault()
@@ -39,7 +63,7 @@ export const useKeyboardShortcuts = () => {
           break
         case 'm':
           event.preventDefault()
-          setSelectedTool('mask')
+          setShowMasks(!showMasks)
           break
         case 'h':
           event.preventDefault()
@@ -49,10 +73,18 @@ export const useKeyboardShortcuts = () => {
           event.preventDefault()
           setShowPromptPanel(!showPromptPanel)
           break
+        case '[':
+          event.preventDefault()
+          setBrushSize(Math.max(5, brushSize - 1))
+          break
+        case ']':
+          event.preventDefault()
+          setBrushSize(Math.min(50, brushSize + 1))
+          break
         case 'r':
           if (event.shiftKey) {
             event.preventDefault()
-            console.log('Re-roll variants')
+            // Re-roll handled in PromptComposer
           }
           break
       }
@@ -60,5 +92,19 @@ export const useKeyboardShortcuts = () => {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [setSelectedTool, setShowHistory, showHistory, setShowPromptPanel, showPromptPanel, currentPrompt, isGenerating])
+  }, [
+    setSelectedTool,
+    setShowHistory,
+    showHistory,
+    setShowPromptPanel,
+    showPromptPanel,
+    currentPrompt,
+    isGenerating,
+    setShowMasks,
+    showMasks,
+    setBrushSize,
+    brushSize,
+    undoBrushStroke,
+    redoBrushStroke,
+  ])
 }

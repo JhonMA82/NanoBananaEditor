@@ -51,6 +51,7 @@
     "generate": "Generate",
     "edit": "Edit",
     "select": "Select",
+    "mask": "Mask",
     "referenceImages": "Reference Images",
     "styleReferences": "Style References",
     "uploadImage": "Upload Image",
@@ -66,6 +67,8 @@
     "hide": "Hide",
     "show": "Show",
     "advancedControls": "Advanced controls",
+    "reroll": "Re-roll",
+    "retainSeed": "Retain seed",
     "clearSession": "Clear session",
     "clearConfirm": "This will clear your prompt, images and settings.",
     "yesClear": "Yes, clear",
@@ -124,7 +127,8 @@
     "masks": "Masks",
     "download": "Download",
     "creatingImage": "Creating image...",
-    "brushStroke": "brush stroke(s)"
+    "brushStroke": "brush stroke(s)",
+    "maskOpacity": "Mask opacity"
   },
   "modal": {
     "title": "Image Preview",
